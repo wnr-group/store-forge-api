@@ -638,8 +638,9 @@ describe.skipIf(!migrationsAvailable)(
         // 195 adds the four category hierarchy routes (tree, descendants, ancestors, move);
         // 200 adds the five product-category assignment routes (list, set, add, remove, bulk);
         // 201 adds the products of a category (GET /categories/{id}/products);
-        // 202 adds the dependencies of a category (GET /categories/{id}/dependencies).
-        expect(ops.length - payments.length - orderRoutes.length).toBe(202);
+        // 202 adds the dependencies of a category (GET /categories/{id}/dependencies);
+        // 203 adds the public subscription plans route (GET /public/plans).
+        expect(ops.length - payments.length - orderRoutes.length).toBe(203);
         expect(payments.sort()).toEqual([
           'delete /api/v1/payments/razorpay',
           'get /api/v1/payments/cod',

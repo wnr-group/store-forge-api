@@ -505,6 +505,13 @@
       "when": 1794400004000,
       "tag": "0077_category_delete_protection",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1794400005000,
+      "tag": "0069_public_plans",
+      "breakpoints": true
     }
   ]
 }
