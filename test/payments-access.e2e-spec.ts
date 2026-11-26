@@ -639,8 +639,9 @@ describe.skipIf(!migrationsAvailable)(
         // 200 adds the five product-category assignment routes (list, set, add, remove, bulk);
         // 201 adds the products of a category (GET /categories/{id}/products);
         // 202 adds the dependencies of a category (GET /categories/{id}/dependencies);
-        // 203 adds the public subscription plans route (GET /public/plans).
-        expect(ops.length - payments.length - orderRoutes.length).toBe(203);
+        // 203 adds the public subscription plans route (GET /public/plans);
+        // 208 adds self-service sign-up: POST /auth/register and the four /signup routes (status, checkout, verify-payment, store).
+        expect(ops.length - payments.length - orderRoutes.length).toBe(208);
         expect(payments.sort()).toEqual([
           'delete /api/v1/payments/razorpay',
           'get /api/v1/payments/cod',

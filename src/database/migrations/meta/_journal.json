@@ -512,6 +512,13 @@
       "when": 1794400005000,
       "tag": "0069_public_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1794400006000,
+      "tag": "0070_self_service_signup",
+      "breakpoints": true
     }
   ]
 }
