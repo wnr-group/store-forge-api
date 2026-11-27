@@ -640,8 +640,9 @@ describe.skipIf(!migrationsAvailable)(
         // 201 adds the products of a category (GET /categories/{id}/products);
         // 202 adds the dependencies of a category (GET /categories/{id}/dependencies);
         // 203 adds the public subscription plans route (GET /public/plans);
-        // 208 adds self-service sign-up: POST /auth/register and the four /signup routes (status, checkout, verify-payment, store).
-        expect(ops.length - payments.length - orderRoutes.length).toBe(208);
+        // 208 adds self-service sign-up: POST /auth/register and the four /signup routes (status, checkout, verify-payment, store);
+        // 210 adds the store-host handoff: POST /auth/handoff and POST /auth/handoff/exchange.
+        expect(ops.length - payments.length - orderRoutes.length).toBe(210);
         expect(payments.sort()).toEqual([
           'delete /api/v1/payments/razorpay',
           'get /api/v1/payments/cod',
