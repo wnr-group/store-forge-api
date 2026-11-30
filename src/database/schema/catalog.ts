@@ -55,18 +55,28 @@ export const categories = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     tenantId: tenantId(),
-    parentId: uuid('parent_id').references((): AnyPgColumn => categories.id, {
-      onDelete: 'set null',
-    }),
+    /** A top-level category has no parent. The key is `(tenant_id, parent_id)` (see the constraint below): never another organization's. */
+    parentId: uuid('parent_id'),
     name: text('name').notNull(),
     slug: text('slug').notNull(),
     description: text('description'),
+    /** Object path in the `products` bucket: `{tenant_id}/categories/{id}/...` (migration 0075). */
+    imagePath: text('image_path'),
+    /** Position among the categories of the same parent, lowest first (migration 0075). */
+    displayOrder: integer('display_order').notNull().default(0),
+    isActive: boolean('is_active').notNull().default(true),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     unique('categories_tenant_id_id_key').on(t.tenantId, t.id),
     unique('categories_tenant_id_slug_key').on(t.tenantId, t.slug),
+    // NO ACTION (migration 0077): a category with subcategories cannot be deleted; the API moves them first.
+    foreignKey({
+      columns: [t.tenantId, t.parentId],
+      foreignColumns: [t.tenantId, t.id],
+      name: 'categories_parent_fk',
+    }).onDelete('no action'),
     check(
       'categories_name_check',
       sql`char_length(btrim(${t.name})) between 1 and 80`,
@@ -80,7 +90,18 @@ export const categories = pgTable(
       'categories_parent_check',
       sql`${t.parentId} is null or ${t.parentId} <> ${t.id}`,
     ),
+    check('categories_display_order_check', sql`${t.displayOrder} >= 0`),
+    check(
+      'categories_image_path_check',
+      sql`${t.imagePath} is null or ${t.imagePath} like ${t.tenantId}::text || '/categories/' || ${t.id}::text || '/%'`,
+    ),
     index('categories_parent_id_idx').on(t.parentId),
+    index('categories_tenant_parent_order_idx').on(
+      t.tenantId,
+      t.parentId,
+      t.displayOrder,
+      t.name,
+    ),
   ],
 ).enableRLS();
 
@@ -128,8 +149,9 @@ export const products = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     tenantId: tenantId(),
+    /** The product's main category; it is also one of its assignments (see `productCategories`). NO ACTION since migration 0077. */
     categoryId: uuid('category_id').references(() => categories.id, {
-      onDelete: 'set null',
+      onDelete: 'no action',
     }),
     name: text('name').notNull(),
     slug: text('slug').notNull(),
@@ -368,6 +390,44 @@ export const collectionProducts = pgTable(
   ],
 ).enableRLS();
 
+/**
+ * Many-to-many link between products and categories (migration 0075). It is the source of truth for assignments;
+ * products.category_id stays as the primary category (kept in step with this table from migration 0076 on).
+ * Deleting a product removes its rows; a category that still has rows cannot be deleted (NO ACTION).
+ */
+export const productCategories = pgTable(
+  'product_categories',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: tenantId(),
+    productId: uuid('product_id').notNull(),
+    categoryId: uuid('category_id').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.tenantId, t.productId],
+      foreignColumns: [products.tenantId, products.id],
+      name: 'product_categories_product_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.tenantId, t.categoryId],
+      foreignColumns: [categories.tenantId, categories.id],
+      name: 'product_categories_category_fk',
+    }).onDelete('no action'),
+    unique('product_categories_tenant_product_category_key').on(
+      t.tenantId,
+      t.productId,
+      t.categoryId,
+    ),
+    index('product_categories_category_product_idx').on(
+      t.categoryId,
+      t.productId,
+    ),
+    index('product_categories_product_id_idx').on(t.productId),
+  ],
+).enableRLS();
+
 /** Append-only stock ledger. Rows are written together with the quantity change in one transaction. */
 export const inventoryAdjustments = pgTable(
   'inventory_adjustments',
@@ -423,6 +483,7 @@ export const inventoryAdjustments = pgTable(
 export type Category = typeof categories.$inferSelect;
 export type Collection = typeof collections.$inferSelect;
 export type Product = typeof products.$inferSelect;
+export type ProductCategory = typeof productCategories.$inferSelect;
 export type ProductImage = typeof productImages.$inferSelect;
 export type ProductOption = typeof productOptions.$inferSelect;
 export type ProductVariant = typeof productVariants.$inferSelect;

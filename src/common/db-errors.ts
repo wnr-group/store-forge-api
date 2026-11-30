@@ -15,7 +15,7 @@ const field = (name: string, message: string) => ({ [name]: message });
 /** Known constraint names -> messages that are safe to show (ported from lib/db/errors.ts). Anything else is rethrown. */
 const RULES: Rule[] = [
   {
-    match: /products_pkey|collections_pkey/,
+    match: /products_pkey|collections_pkey|categories_pkey/,
     error: () =>
       conflict('An item with that id already exists.', undefined, 'ID_TAKEN'),
   },
@@ -113,6 +113,52 @@ const RULES: Rule[] = [
   {
     match: /categories_parent_check/,
     error: () => invalid('A category cannot be its own parent.'),
+  },
+  {
+    match: /categories_display_order_check/,
+    error: () =>
+      invalid(
+        'The display order must be 0 or higher.',
+        field('displayOrder', 'Enter 0 or a higher number.'),
+      ),
+  },
+  {
+    match: /categories_image_path_check/,
+    error: () =>
+      invalid(
+        'That image does not belong to this category.',
+        field('imagePath', 'Upload the image for this category again.'),
+      ),
+  },
+  {
+    // Safety net behind the delete workflow: something was added to the category while it was being deleted.
+    match: /categories_parent_fk|products_category_id_categories_id_fk/,
+    error: () =>
+      conflict(
+        'This category still has subcategories or products. Move or remove them first, then delete it.',
+        undefined,
+        'CATEGORY_HAS_DEPENDENCIES',
+      ),
+  },
+  {
+    // Safety net: the product-category service keeps a product's main category among its assigned categories.
+    match: /products_primary_category_fk/,
+    error: () =>
+      conflict(
+        'The main category of a product must be one of its categories.',
+        undefined,
+        'PRIMARY_CATEGORY_NOT_ASSIGNED',
+      ),
+  },
+  {
+    // The safety net behind the dependency check in CategoriesService.remove (a product was assigned in the meantime).
+    match: /product_categories_category_fk/,
+    error: () =>
+      conflict(
+        'This category still has products. Move or remove them first, then delete it.',
+        undefined,
+        'CATEGORY_HAS_DEPENDENCIES',
+      ),
   },
   {
     match: /THEME_NOT_AVAILABLE/,

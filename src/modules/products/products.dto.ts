@@ -518,6 +518,15 @@ export class ProductListQueryDto extends PaginationQueryDto {
   category: string = 'all';
 
   @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Leave out the products that are in this category themselves (a product only in one of its subcategories is kept). Use it to find the products that could still be added to a category. Works together with every other filter. A category id that is not in your store leaves out nothing.',
+  })
+  @IsOptional()
+  @IsUUID('all', { message: 'excludeCategory must be a category id.' })
+  excludeCategory?: string;
+
+  @ApiPropertyOptional({
     enum: ['all', 'in', 'low', 'out', 'untracked'],
     default: 'all',
   })

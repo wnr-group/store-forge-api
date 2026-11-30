@@ -27,6 +27,7 @@ import { CategoriesModule } from './modules/categories/categories.module.js';
 import { CollectionsModule } from './modules/collections/collections.module.js';
 import { CustomersModule } from './modules/customers/customers.module.js';
 import { InventoryModule } from './modules/inventory/inventory.module.js';
+import { ProductCategoriesModule } from './modules/product-categories/product-categories.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
 import { RecommendationsModule } from './modules/recommendations/recommendations.module.js';
 import { ReviewsModule } from './modules/reviews/reviews.module.js';
@@ -80,6 +81,7 @@ import { UsersModule } from './modules/users/users.module.js';
     CategoriesModule,
     CollectionsModule,
     ProductsModule,
+    ProductCategoriesModule,
     RecommendationsModule,
     ReviewsModule,
     InventoryModule,
