@@ -95,6 +95,9 @@ describe('Public Storefront Database Contract Suite (PR-D, T-D1)', () => {
       );
       const catId = catRes.rows[0].id;
 
+      // One transaction: the deferred products_primary_category_fk is checked at commit, after the assignments exist
+      await testDb.pg.query('begin');
+
       // Active Product 1 (main product)
       const p1Res = await testDb.pg.query<{ id: string }>(
         `insert into public.products (
@@ -166,6 +169,13 @@ describe('Public Storefront Database Contract Suite (PR-D, T-D1)', () => {
          )`,
         [tenantA.tenantId, catId],
       );
+
+      await testDb.pg.query(
+        `insert into public.product_categories (tenant_id, product_id, category_id)
+         select tenant_id, id, category_id from public.products where tenant_id = $1 and category_id is not null`,
+        [tenantA.tenantId],
+      );
+      await testDb.pg.query('commit');
 
       // Active Collection
       const c1Res = await testDb.pg.query<{ id: string }>(
