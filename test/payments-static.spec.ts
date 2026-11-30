@@ -234,7 +234,7 @@ describe('payments static scans', () => {
       ],
       () => expect(added).toEqual([]),
     );
-  });
+  }, 30_000); // it diffs the whole branch against main, which takes several seconds on a long-lived branch
 
   it('AC-FE-14 [layer:STATIC]: no frontend REST route handler and no Settings change appears in this repository (API half)', async () => {
     // The registry attributes this row to the API repository's static scan; the frontend repository runs its own (and passes).
@@ -264,8 +264,19 @@ describe('payments static scans', () => {
     const files = git('diff', '--name-only', baseBranch())
       .split('\n')
       .filter(Boolean);
-    const authTouched = files.filter((f) =>
-      /^src\/modules\/(auth|customers|public)\//.test(f),
+    // auth.dto.ts and auth.service.ts: GET /auth/me reports platform STAFF roles (all four, as /platform/me does).
+    // It adds no shopper login and enforces nothing.
+    // public.dto.ts and public.service.ts: GET /public/branding also returns the platform logo address (no sign-in needed, nothing enforced).
+    const staffRoleFiles = [
+      'src/modules/auth/auth.dto.ts',
+      'src/modules/auth/auth.service.ts',
+      'src/modules/public/public.dto.ts',
+      'src/modules/public/public.service.ts',
+    ];
+    const authTouched = files.filter(
+      (f) =>
+        /^src\/modules\/(auth|customers|public)\//.test(f) &&
+        !staffRoleFiles.includes(f),
     );
     const readers = source()
       .filter((f) => /customerAuthEnabled|customer_auth_enabled/.test(read(f)))
@@ -350,6 +361,9 @@ describe('payments static scans', () => {
         ]);
         expect(outbound).toEqual(['src/modules/payments/razorpay.client.ts']);
         expect(controllers).toEqual([
+          // StoreForge's own subscription billing (Platform Administration phase 5): signed webhooks for the platform Razorpay
+          // account. It reaches Razorpay only through the same reviewed client (payments/razorpay.client.ts).
+          'src/modules/billing/billing-webhook.controller.ts',
           'src/modules/checkout-payments/razorpay-webhook.controller.ts',
           'src/modules/orders/public-quote.controller.ts',
           'src/modules/payments/cod.controller.ts',

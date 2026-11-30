@@ -622,10 +622,20 @@ describe.skipIf(!migrationsAvailable)(
             o.includes('/api/v1/webhooks/') ||
             o.includes('/api/v1/shipping/') ||
             /\/api\/v1\/shipments(\/|$)/.test(o) ||
-            o.includes('/api/v1/tax/'),
+            o.includes('/api/v1/tax/') ||
+            o.includes('/api/v1/marketing/') ||
+            /\/api\/v1\/integrations(\/|$)/.test(o) ||
+            /\/api\/v1\/analytics\/(sales|revenue|products|customers)/.test(o),
         );
-        // 148 is the operation count of the baseline (origin/main) application, Store Forge Studio included.
-        expect(ops.length - payments.length - orderRoutes.length).toBe(148);
+        // 148 is the operation count of the baseline (origin/main) application, Store Forge Studio included; 149 adds the
+        // platform organization activity route (GET /platform/organizations/{id}/activity, Platform Administration phase 2);
+        // 157 adds the eight plan and subscription routes of phase 3;
+        // 162 adds the five entitlement routes of phase 4;
+        // 184 adds the dashboard, billing and tenant billing routes of phase 5;
+        // 185 adds the audit log filter options of phase 6.
+        // 188 adds the three monitoring routes of phase 7;
+        // 191 adds the three platform logo routes (upload link, set, remove).
+        expect(ops.length - payments.length - orderRoutes.length).toBe(191);
         expect(payments.sort()).toEqual([
           'delete /api/v1/payments/razorpay',
           'get /api/v1/payments/cod',

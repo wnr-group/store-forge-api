@@ -13,10 +13,15 @@ import { loadCatalog } from './catalog-loader.js';
 import { priceLines, type RequestedLine } from './checkout-pricing.js';
 import {
   CHECKOUT_ADJUSTER,
+  CHECKOUT_CART_TRACKER,
+  CHECKOUT_DISCOUNTS,
   CHECKOUT_TAX,
   itemKeyOf,
   PAYMENT_METHOD_POLICY,
   type CheckoutAdjuster,
+  type CheckoutAdjustment,
+  type CheckoutCartTracker,
+  type CheckoutDiscounts,
   type CheckoutTaxCalculator,
   type CheckoutTaxResult,
   type PaymentMethodPolicy,
@@ -104,6 +109,14 @@ export class CheckoutService {
     @Optional()
     @Inject(CHECKOUT_TAX)
     private readonly tax?: CheckoutTaxCalculator,
+    /** Without it no discount code is accepted (the marketing module provides it in the application). */
+    @Optional()
+    @Inject(CHECKOUT_DISCOUNTS)
+    private readonly discounts?: CheckoutDiscounts,
+    /** Without it abandoned carts are simply not tracked. */
+    @Optional()
+    @Inject(CHECKOUT_CART_TRACKER)
+    private readonly carts?: CheckoutCartTracker,
   ) {}
 
   /** Store slug -> tenant. Unknown, inactive and suspended stores are indistinguishable (not found). */
@@ -160,9 +173,17 @@ export class CheckoutService {
       })),
     });
     try {
-      return await this.db.withCheckout(store.tenantId, (tx) =>
+      const placed = await this.db.withCheckout(store.tenantId, (tx) =>
         this.place(tx, store, dto, idempotencyKey, prepared),
       );
+      // After the order is saved, and never able to fail it.
+      await this.carts?.converted({
+        tenantId: store.tenantId,
+        orderNumber: placed.orderNumber,
+        cartKey: dto.cartKey ?? null,
+        email: dto.customer.email,
+      });
+      return placed;
     } catch (error) {
       // Two requests with the same key raced: the loser hits the unique index and returns the winner's order.
       if (
@@ -321,7 +342,7 @@ export class CheckoutService {
       );
 
     // 3. Shipping, tax, discounts and COD fee are decided by the server-side rules of the tenant.
-    const adjustment = await this.adjuster.adjust(
+    const baseAdjustment = await this.adjuster.adjust(
       tx,
       {
         tenantId,
@@ -339,6 +360,14 @@ export class CheckoutService {
       },
       prepared,
     );
+    // A discount code is decided by the server from the tenant's own codes; the browser only names the code.
+    const discount = dto.discountCode
+      ? await this.applyDiscount(tx, tenantId, dto, priced.lines)
+      : null;
+    const adjustment: CheckoutAdjustment = {
+      ...baseAdjustment,
+      discountMinor: discount?.discountMinor ?? baseAdjustment.discountMinor,
+    };
     const { codFeeMinor } = await this.payments.resolve(tx, {
       tenantId,
       method: dto.paymentMethod,
@@ -430,6 +459,19 @@ export class CheckoutService {
         returning id`),
     )[0].id;
 
+    // The use of the code is recorded under a lock, in this same transaction: if a limit was reached by an order placed a
+    // moment ago, this order is not created at all.
+    if (discount && this.discounts) {
+      const refused = await this.discounts.redeem(tx, {
+        tenantId,
+        discountId: discount.discountId,
+        orderId,
+        customerEmail: dto.customer.email,
+        discountMinor: discount.discountMinor,
+      });
+      if (refused) throw this.discountRefused(refused);
+    }
+
     const itemIds = new Map<string, string>();
     for (const l of priced.lines) {
       const taxed = tax.lines.find((t) => t.itemKey === itemKeyOf(l));
@@ -494,6 +536,42 @@ export class CheckoutService {
     return this.view(tx, tenantId, row, accessToken, false);
   }
 
+  /** Resolves the code the shopper entered, or refuses the order with the reason (a 409 `DISCOUNT_INVALID`). */
+  private async applyDiscount(
+    tx: DbTx,
+    tenantId: string,
+    dto: PlaceOrderDto,
+    lines: Parameters<CheckoutDiscounts['resolve']>[1]['lines'],
+  ) {
+    if (!this.discounts)
+      throw this.discountRefused({
+        reason: 'NOT_FOUND',
+        message: 'This discount code is not valid.',
+      });
+    const result = await this.discounts.resolve(tx, {
+      tenantId,
+      code: dto.discountCode!,
+      lines,
+      customerEmail: dto.customer.email,
+    });
+    if (!result.ok) throw this.discountRefused(result);
+    return result;
+  }
+
+  private discountRefused(r: {
+    reason: string;
+    message: string;
+    minSubtotalMinor?: number;
+  }) {
+    return new AppException('CONFLICT', r.message, {
+      code: 'DISCOUNT_INVALID',
+      details: {
+        reason: r.reason,
+        minSubtotalMinor: r.minSubtotalMinor ?? null,
+      },
+    });
+  }
+
   private address(a: CheckoutAddressDto, field: string) {
     const state = findIndianState(a.state);
     if (!state)
@@ -542,13 +620,15 @@ export class CheckoutService {
     const items = rowsOf<{
       name: string;
       sku: string | null;
+      product_slug: string | null;
       quantity: number;
       unit_price_minor: number;
       total_minor: number;
     }>(
       await tx.execute(sql`
-        select name, sku, quantity, unit_price_minor::float8 as unit_price_minor, total_minor::float8 as total_minor
-        from public.order_items where tenant_id = ${tenantId}::uuid and order_id = ${o.id}::uuid order by name`),
+        select oi.name, oi.sku, oi.quantity, oi.unit_price_minor::float8 as unit_price_minor, oi.total_minor::float8 as total_minor,
+          (select p.slug from public.products p where p.tenant_id = oi.tenant_id and p.id = oi.product_id) as product_slug
+        from public.order_items oi where oi.tenant_id = ${tenantId}::uuid and oi.order_id = ${o.id}::uuid order by oi.name`),
     );
     const address = rowsOf<Record<string, string | null>>(
       await tx.execute(sql`
@@ -633,6 +713,7 @@ export class CheckoutService {
       items: items.map((i) => ({
         name: i.name,
         sku: i.sku,
+        productSlug: i.product_slug,
         quantity: i.quantity,
         unitPriceMinor: Number(i.unit_price_minor),
         totalMinor: Number(i.total_minor),
