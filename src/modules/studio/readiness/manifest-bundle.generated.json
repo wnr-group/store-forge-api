@@ -11,8 +11,13 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Header",
-      "tags": ["section", "header"],
-      "allowedSlots": ["page"],
+      "tags": [
+        "section",
+        "header"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
       "dataSources": [],
       "permissions": [],
       "requiresPurchaseFlow": false,
@@ -23,8 +28,15 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
-        "accepts": ["text", "link", "social-link"],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
+        "accepts": [
+          "text",
+          "link",
+          "social-link"
+        ],
         "maxChildren": 5,
         "settingsRef": "registry:sections/announcement-bar"
       },
@@ -36,7 +48,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -46,10 +60,22 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Header",
-      "tags": ["section", "header"],
-      "allowedSlots": ["page"],
-      "dataSources": ["storefront", "cart"],
-      "permissions": ["cart:read", "media:read", "storefront:read"],
+      "tags": [
+        "section",
+        "header"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
+      "dataSources": [
+        "storefront",
+        "cart"
+      ],
+      "permissions": [
+        "cart:read",
+        "media:read",
+        "storefront:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -58,8 +84,14 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
-        "accepts": ["link", "button"],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
+        "accepts": [
+          "link",
+          "button"
+        ],
         "maxChildren": 10,
         "settingsRef": "registry:sections/header"
       },
@@ -69,9 +101,14 @@
         "reusable": false,
         "copyPaste": false
       },
-      "protectedParts": ["cart-link", "account-link"],
+      "protectedParts": [
+        "cart-link",
+        "account-link"
+      ],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -81,10 +118,19 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Footer",
-      "tags": ["section", "footer"],
-      "allowedSlots": ["page"],
-      "dataSources": ["storefront"],
-      "permissions": ["storefront:read"],
+      "tags": [
+        "section",
+        "footer"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
+      "dataSources": [
+        "storefront"
+      ],
+      "permissions": [
+        "storefront:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -93,8 +139,16 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
-        "accepts": ["link-column", "social-link", "text", "heading"],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
+        "accepts": [
+          "link-column",
+          "social-link",
+          "text",
+          "heading"
+        ],
         "maxChildren": 10,
         "settingsRef": "registry:sections/footer"
       },
@@ -104,9 +158,13 @@
         "reusable": false,
         "copyPaste": false
       },
-      "protectedParts": ["legal-links"],
+      "protectedParts": [
+        "legal-links"
+      ],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -116,10 +174,17 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Banners",
-      "tags": ["section", "banners"],
-      "allowedSlots": ["page"],
+      "tags": [
+        "section",
+        "banners"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
       "dataSources": [],
-      "permissions": ["media:read"],
+      "permissions": [
+        "media:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -128,8 +193,16 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
-        "accepts": ["heading", "text", "button", "hero-slide"],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
+        "accepts": [
+          "heading",
+          "text",
+          "button",
+          "hero-slide"
+        ],
         "maxChildren": 10,
         "settingsRef": "registry:sections/hero"
       },
@@ -141,7 +214,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -151,10 +226,17 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Banners",
-      "tags": ["section", "banners"],
-      "allowedSlots": ["page"],
+      "tags": [
+        "section",
+        "banners"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
       "dataSources": [],
-      "permissions": ["media:read"],
+      "permissions": [
+        "media:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -163,8 +245,15 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
-        "accepts": ["heading", "text", "button"],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
+        "accepts": [
+          "heading",
+          "text",
+          "button"
+        ],
         "maxChildren": 10,
         "settingsRef": "registry:sections/image-banner"
       },
@@ -176,7 +265,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -186,8 +277,13 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Content",
-      "tags": ["section", "content"],
-      "allowedSlots": ["page"],
+      "tags": [
+        "section",
+        "content"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
       "dataSources": [],
       "permissions": [],
       "requiresPurchaseFlow": false,
@@ -198,8 +294,15 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
-        "accepts": ["heading", "text", "button"],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
+        "accepts": [
+          "heading",
+          "text",
+          "button"
+        ],
         "maxChildren": 10,
         "settingsRef": "registry:sections/rich-text"
       },
@@ -211,7 +314,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -221,10 +326,17 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Content",
-      "tags": ["section", "content"],
-      "allowedSlots": ["page"],
+      "tags": [
+        "section",
+        "content"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
       "dataSources": [],
-      "permissions": ["media:read"],
+      "permissions": [
+        "media:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -233,8 +345,15 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
-        "accepts": ["heading", "text", "button"],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
+        "accepts": [
+          "heading",
+          "text",
+          "button"
+        ],
         "maxChildren": 10,
         "settingsRef": "registry:sections/image-with-text"
       },
@@ -246,7 +365,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -256,8 +377,13 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Content",
-      "tags": ["section", "content"],
-      "allowedSlots": ["page"],
+      "tags": [
+        "section",
+        "content"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
       "dataSources": [],
       "permissions": [],
       "requiresPurchaseFlow": false,
@@ -268,8 +394,13 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
-        "accepts": ["column"],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
+        "accepts": [
+          "column"
+        ],
         "maxChildren": 12,
         "settingsRef": "registry:sections/multicolumn"
       },
@@ -281,7 +412,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -291,8 +424,13 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Content",
-      "tags": ["section", "content"],
-      "allowedSlots": ["page"],
+      "tags": [
+        "section",
+        "content"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
       "dataSources": [],
       "permissions": [],
       "requiresPurchaseFlow": false,
@@ -303,8 +441,13 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
-        "accepts": ["collapsible-item"],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
+        "accepts": [
+          "collapsible-item"
+        ],
         "maxChildren": 20,
         "settingsRef": "registry:sections/collapsible-content"
       },
@@ -316,7 +459,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -326,8 +471,13 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Content",
-      "tags": ["section", "content"],
-      "allowedSlots": ["page"],
+      "tags": [
+        "section",
+        "content"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
       "dataSources": [],
       "permissions": [],
       "requiresPurchaseFlow": false,
@@ -338,8 +488,13 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
-        "accepts": ["testimonial"],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
+        "accepts": [
+          "testimonial"
+        ],
         "maxChildren": 12,
         "settingsRef": "registry:sections/testimonials"
       },
@@ -351,7 +506,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -361,10 +518,21 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Collections",
-      "tags": ["section", "collections"],
-      "allowedSlots": ["page"],
-      "dataSources": ["products", "collections"],
-      "permissions": ["collections:read", "products:read"],
+      "tags": [
+        "section",
+        "collections"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
+      "dataSources": [
+        "products",
+        "collections"
+      ],
+      "permissions": [
+        "collections:read",
+        "products:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -373,7 +541,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:sections/product-grid"
       },
@@ -385,7 +556,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -395,10 +568,19 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Collections",
-      "tags": ["section", "collections"],
-      "allowedSlots": ["page"],
-      "dataSources": ["collections"],
-      "permissions": ["collections:read"],
+      "tags": [
+        "section",
+        "collections"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
+      "dataSources": [
+        "collections"
+      ],
+      "permissions": [
+        "collections:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -407,7 +589,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:sections/collection-list"
       },
@@ -419,7 +604,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -429,10 +616,21 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Collections",
-      "tags": ["section", "collections"],
-      "allowedSlots": ["page"],
-      "dataSources": ["collections", "products"],
-      "permissions": ["collections:read", "products:read"],
+      "tags": [
+        "section",
+        "collections"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
+      "dataSources": [
+        "collections",
+        "products"
+      ],
+      "permissions": [
+        "collections:read",
+        "products:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -441,7 +639,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:sections/featured-collection"
       },
@@ -453,7 +654,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -463,10 +666,19 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Collections",
-      "tags": ["section", "collections"],
-      "allowedSlots": ["page"],
-      "dataSources": ["collections"],
-      "permissions": ["collections:read"],
+      "tags": [
+        "section",
+        "collections"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
+      "dataSources": [
+        "collections"
+      ],
+      "permissions": [
+        "collections:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -475,8 +687,14 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
-        "accepts": ["heading", "text"],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
+        "accepts": [
+          "heading",
+          "text"
+        ],
         "maxChildren": 5,
         "settingsRef": "registry:sections/collection-banner"
       },
@@ -488,7 +706,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -498,10 +718,21 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Product",
-      "tags": ["section", "product"],
-      "allowedSlots": ["page"],
-      "dataSources": ["products", "cart"],
-      "permissions": ["cart:read", "products:read"],
+      "tags": [
+        "section",
+        "product"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
+      "dataSources": [
+        "products",
+        "cart"
+      ],
+      "permissions": [
+        "cart:read",
+        "products:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -510,7 +741,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [
           "product-title",
           "product-price",
@@ -536,9 +770,15 @@
         "reusable": false,
         "copyPaste": false
       },
-      "protectedParts": ["price", "variant-picker", "add-to-cart"],
+      "protectedParts": [
+        "price",
+        "variant-picker",
+        "add-to-cart"
+      ],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -548,10 +788,19 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Product",
-      "tags": ["section", "product"],
-      "allowedSlots": ["page"],
-      "dataSources": ["products"],
-      "permissions": ["products:read"],
+      "tags": [
+        "section",
+        "product"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
+      "dataSources": [
+        "products"
+      ],
+      "permissions": [
+        "products:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -560,7 +809,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:sections/related-products"
       },
@@ -572,7 +824,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -582,8 +836,13 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Marketing",
-      "tags": ["section", "marketing"],
-      "allowedSlots": ["page"],
+      "tags": [
+        "section",
+        "marketing"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
       "dataSources": [],
       "permissions": [],
       "requiresPurchaseFlow": false,
@@ -594,8 +853,16 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
-        "accepts": ["heading", "text", "button", "column"],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
+        "accepts": [
+          "heading",
+          "text",
+          "button",
+          "column"
+        ],
         "maxChildren": 10,
         "settingsRef": "registry:sections/promotional-banner"
       },
@@ -607,7 +874,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -617,8 +886,13 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Marketing",
-      "tags": ["section", "marketing"],
-      "allowedSlots": ["page"],
+      "tags": [
+        "section",
+        "marketing"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
       "dataSources": [],
       "permissions": [],
       "requiresPurchaseFlow": false,
@@ -629,8 +903,13 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
-        "accepts": ["image"],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
+        "accepts": [
+          "image"
+        ],
         "maxChildren": 12,
         "settingsRef": "registry:sections/logo-list"
       },
@@ -642,7 +921,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -652,8 +933,13 @@
       "description": "Counts down to a real end time, such as the end of a sale. It is the same for every visitor.",
       "componentVersion": "1.0.0",
       "category": "Promotion",
-      "tags": ["section", "promotion"],
-      "allowedSlots": ["page"],
+      "tags": [
+        "section",
+        "promotion"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
       "dataSources": [],
       "permissions": [],
       "requiresPurchaseFlow": false,
@@ -665,7 +951,10 @@
         "featureKey": "countdown"
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "maxChildren": 0,
         "settingsRef": "registry:sections/countdown"
@@ -676,7 +965,9 @@
         "reusable": true,
         "copyPaste": true
       },
-      "protectedParts": ["end-message"],
+      "protectedParts": [
+        "end-message"
+      ],
       "messageKeys": [
         "countdown.announce.long",
         "countdown.announce.day",
@@ -685,7 +976,9 @@
         "countdown.announce.minute",
         "countdown.announce.ended"
       ],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -695,8 +988,13 @@
       "description": "A row of short statements from you, such as free shipping or easy returns.",
       "componentVersion": "1.0.0",
       "category": "Content",
-      "tags": ["section", "content"],
-      "allowedSlots": ["page"],
+      "tags": [
+        "section",
+        "content"
+      ],
+      "allowedSlots": [
+        "page"
+      ],
       "dataSources": [],
       "permissions": [],
       "requiresPurchaseFlow": false,
@@ -709,8 +1007,13 @@
         "featureKey": "trust_badges"
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
-        "accepts": ["trust-badge"],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
+        "accepts": [
+          "trust-badge"
+        ],
         "maxChildren": 8,
         "settingsRef": "registry:sections/trust-badges"
       },
@@ -720,9 +1023,15 @@
         "reusable": true,
         "copyPaste": true
       },
-      "protectedParts": ["disclaimer"],
-      "messageKeys": ["trustBadges.disclaimer"],
-      "readinessRules": ["component.unavailable"]
+      "protectedParts": [
+        "disclaimer"
+      ],
+      "messageKeys": [
+        "trustBadges.disclaimer"
+      ],
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -732,7 +1041,10 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Text",
-      "tags": ["block", "text"],
+      "tags": [
+        "block",
+        "text"
+      ],
       "allowedSlots": [
         "footer",
         "hero",
@@ -755,7 +1067,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/heading"
       },
@@ -767,7 +1082,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -777,7 +1094,10 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Text",
-      "tags": ["block", "text"],
+      "tags": [
+        "block",
+        "text"
+      ],
       "allowedSlots": [
         "announcement-bar",
         "footer",
@@ -801,7 +1121,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/text"
       },
@@ -813,7 +1136,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -823,7 +1148,10 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Action",
-      "tags": ["block", "action"],
+      "tags": [
+        "block",
+        "action"
+      ],
       "allowedSlots": [
         "header",
         "hero",
@@ -845,7 +1173,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/button"
       },
@@ -857,7 +1188,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -867,10 +1200,20 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Media",
-      "tags": ["block", "media"],
-      "allowedSlots": ["main-product", "logo-list", "column", "group"],
+      "tags": [
+        "block",
+        "media"
+      ],
+      "allowedSlots": [
+        "main-product",
+        "logo-list",
+        "column",
+        "group"
+      ],
       "dataSources": [],
-      "permissions": ["media:read"],
+      "permissions": [
+        "media:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -879,7 +1222,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/image"
       },
@@ -891,7 +1237,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -901,8 +1249,16 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Navigation",
-      "tags": ["block", "navigation"],
-      "allowedSlots": ["announcement-bar", "header", "link-column", "group"],
+      "tags": [
+        "block",
+        "navigation"
+      ],
+      "allowedSlots": [
+        "announcement-bar",
+        "header",
+        "link-column",
+        "group"
+      ],
       "dataSources": [],
       "permissions": [],
       "requiresPurchaseFlow": false,
@@ -913,7 +1269,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/link"
       },
@@ -925,7 +1284,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -935,8 +1296,13 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Navigation",
-      "tags": ["block", "navigation"],
-      "allowedSlots": ["footer"],
+      "tags": [
+        "block",
+        "navigation"
+      ],
+      "allowedSlots": [
+        "footer"
+      ],
       "dataSources": [],
       "permissions": [],
       "requiresPurchaseFlow": false,
@@ -947,8 +1313,13 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
-        "accepts": ["link"],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
+        "accepts": [
+          "link"
+        ],
         "maxChildren": 20,
         "settingsRef": "registry:blocks/link-column"
       },
@@ -960,7 +1331,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -970,8 +1343,15 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Social",
-      "tags": ["block", "social"],
-      "allowedSlots": ["announcement-bar", "footer", "group"],
+      "tags": [
+        "block",
+        "social"
+      ],
+      "allowedSlots": [
+        "announcement-bar",
+        "footer",
+        "group"
+      ],
       "dataSources": [],
       "permissions": [],
       "requiresPurchaseFlow": false,
@@ -982,7 +1362,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/social-link"
       },
@@ -994,7 +1377,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -1004,10 +1389,18 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Layout",
-      "tags": ["block", "layout"],
-      "allowedSlots": ["multicolumn", "promotional-banner"],
+      "tags": [
+        "block",
+        "layout"
+      ],
+      "allowedSlots": [
+        "multicolumn",
+        "promotional-banner"
+      ],
       "dataSources": [],
-      "permissions": ["media:read"],
+      "permissions": [
+        "media:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -1016,8 +1409,16 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
-        "accepts": ["heading", "text", "button", "image"],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
+        "accepts": [
+          "heading",
+          "text",
+          "button",
+          "image"
+        ],
         "maxChildren": 10,
         "settingsRef": "registry:blocks/column"
       },
@@ -1029,7 +1430,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -1039,8 +1442,13 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Content",
-      "tags": ["block", "content"],
-      "allowedSlots": ["collapsible-content"],
+      "tags": [
+        "block",
+        "content"
+      ],
+      "allowedSlots": [
+        "collapsible-content"
+      ],
       "dataSources": [],
       "permissions": [],
       "requiresPurchaseFlow": false,
@@ -1051,7 +1459,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/collapsible-item"
       },
@@ -1063,7 +1474,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -1073,10 +1486,17 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Content",
-      "tags": ["block", "content"],
-      "allowedSlots": ["testimonials"],
+      "tags": [
+        "block",
+        "content"
+      ],
+      "allowedSlots": [
+        "testimonials"
+      ],
       "dataSources": [],
-      "permissions": ["media:read"],
+      "permissions": [
+        "media:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -1085,7 +1505,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/testimonial"
       },
@@ -1097,7 +1520,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -1107,7 +1532,10 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Layout",
-      "tags": ["block", "layout"],
+      "tags": [
+        "block",
+        "layout"
+      ],
       "allowedSlots": [],
       "dataSources": [],
       "permissions": [],
@@ -1119,7 +1547,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [
           "heading",
           "text",
@@ -1139,7 +1570,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -1149,10 +1582,19 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Product",
-      "tags": ["block", "product"],
-      "allowedSlots": ["main-product"],
-      "dataSources": ["products"],
-      "permissions": ["products:read"],
+      "tags": [
+        "block",
+        "product"
+      ],
+      "allowedSlots": [
+        "main-product"
+      ],
+      "dataSources": [
+        "products"
+      ],
+      "permissions": [
+        "products:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -1161,7 +1603,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/product-title"
       },
@@ -1171,9 +1616,13 @@
         "reusable": false,
         "copyPaste": true
       },
-      "protectedParts": ["title"],
+      "protectedParts": [
+        "title"
+      ],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -1183,10 +1632,19 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Product",
-      "tags": ["block", "product"],
-      "allowedSlots": ["main-product"],
-      "dataSources": ["products"],
-      "permissions": ["products:read"],
+      "tags": [
+        "block",
+        "product"
+      ],
+      "allowedSlots": [
+        "main-product"
+      ],
+      "dataSources": [
+        "products"
+      ],
+      "permissions": [
+        "products:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -1195,7 +1653,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/product-price"
       },
@@ -1205,9 +1666,13 @@
         "reusable": false,
         "copyPaste": true
       },
-      "protectedParts": ["price"],
+      "protectedParts": [
+        "price"
+      ],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -1217,10 +1682,19 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Product",
-      "tags": ["block", "product"],
-      "allowedSlots": ["main-product"],
-      "dataSources": ["products"],
-      "permissions": ["products:read"],
+      "tags": [
+        "block",
+        "product"
+      ],
+      "allowedSlots": [
+        "main-product"
+      ],
+      "dataSources": [
+        "products"
+      ],
+      "permissions": [
+        "products:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -1229,7 +1703,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/product-compare-at-price"
       },
@@ -1239,9 +1716,13 @@
         "reusable": false,
         "copyPaste": true
       },
-      "protectedParts": ["compare-at-price"],
+      "protectedParts": [
+        "compare-at-price"
+      ],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -1251,10 +1732,19 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Product",
-      "tags": ["block", "product"],
-      "allowedSlots": ["main-product"],
-      "dataSources": ["products"],
-      "permissions": ["products:read"],
+      "tags": [
+        "block",
+        "product"
+      ],
+      "allowedSlots": [
+        "main-product"
+      ],
+      "dataSources": [
+        "products"
+      ],
+      "permissions": [
+        "products:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -1263,7 +1753,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/product-sku"
       },
@@ -1275,7 +1768,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -1285,10 +1780,19 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Product",
-      "tags": ["block", "product"],
-      "allowedSlots": ["main-product"],
-      "dataSources": ["products"],
-      "permissions": ["products:read"],
+      "tags": [
+        "block",
+        "product"
+      ],
+      "allowedSlots": [
+        "main-product"
+      ],
+      "dataSources": [
+        "products"
+      ],
+      "permissions": [
+        "products:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -1297,7 +1801,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/product-type"
       },
@@ -1309,7 +1816,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -1319,10 +1828,19 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Product",
-      "tags": ["block", "product"],
-      "allowedSlots": ["main-product"],
-      "dataSources": ["products"],
-      "permissions": ["products:read"],
+      "tags": [
+        "block",
+        "product"
+      ],
+      "allowedSlots": [
+        "main-product"
+      ],
+      "dataSources": [
+        "products"
+      ],
+      "permissions": [
+        "products:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -1331,7 +1849,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/product-category"
       },
@@ -1343,7 +1864,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -1353,10 +1876,19 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Product",
-      "tags": ["block", "product"],
-      "allowedSlots": ["main-product"],
-      "dataSources": ["products"],
-      "permissions": ["products:read"],
+      "tags": [
+        "block",
+        "product"
+      ],
+      "allowedSlots": [
+        "main-product"
+      ],
+      "dataSources": [
+        "products"
+      ],
+      "permissions": [
+        "products:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -1365,7 +1897,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/product-description"
       },
@@ -1377,7 +1912,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -1387,10 +1924,21 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Product",
-      "tags": ["block", "product"],
-      "allowedSlots": ["main-product"],
-      "dataSources": ["products", "cart"],
-      "permissions": ["cart:read", "products:read"],
+      "tags": [
+        "block",
+        "product"
+      ],
+      "allowedSlots": [
+        "main-product"
+      ],
+      "dataSources": [
+        "products",
+        "cart"
+      ],
+      "permissions": [
+        "cart:read",
+        "products:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -1399,7 +1947,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/variant-picker"
       },
@@ -1409,9 +1960,13 @@
         "reusable": false,
         "copyPaste": true
       },
-      "protectedParts": ["variant-selection"],
+      "protectedParts": [
+        "variant-selection"
+      ],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -1421,10 +1976,19 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Product",
-      "tags": ["block", "product"],
-      "allowedSlots": ["main-product"],
-      "dataSources": ["products"],
-      "permissions": ["products:read"],
+      "tags": [
+        "block",
+        "product"
+      ],
+      "allowedSlots": [
+        "main-product"
+      ],
+      "dataSources": [
+        "products"
+      ],
+      "permissions": [
+        "products:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -1433,7 +1997,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/collapsible-info"
       },
@@ -1445,7 +2012,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -1455,10 +2024,19 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Social",
-      "tags": ["block", "social"],
-      "allowedSlots": ["main-product"],
-      "dataSources": ["products"],
-      "permissions": ["products:read"],
+      "tags": [
+        "block",
+        "social"
+      ],
+      "allowedSlots": [
+        "main-product"
+      ],
+      "dataSources": [
+        "products"
+      ],
+      "permissions": [
+        "products:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -1467,7 +2045,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/social-share"
       },
@@ -1479,7 +2060,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -1489,10 +2072,17 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Banners",
-      "tags": ["block", "banners"],
-      "allowedSlots": ["hero"],
+      "tags": [
+        "block",
+        "banners"
+      ],
+      "allowedSlots": [
+        "hero"
+      ],
       "dataSources": [],
-      "permissions": ["media:read"],
+      "permissions": [
+        "media:read"
+      ],
       "requiresPurchaseFlow": false,
       "attestation": {
         "required": false
@@ -1501,7 +2091,10 @@
         "required": false
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/hero-slide"
       },
@@ -1513,7 +2106,9 @@
       },
       "protectedParts": [],
       "messageKeys": [],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     },
     {
       "manifestVersion": 1,
@@ -1523,8 +2118,13 @@
       "description": "",
       "componentVersion": "1.0.0",
       "category": "Content",
-      "tags": ["block", "content"],
-      "allowedSlots": ["trust-badges"],
+      "tags": [
+        "block",
+        "content"
+      ],
+      "allowedSlots": [
+        "trust-badges"
+      ],
       "dataSources": [],
       "permissions": [],
       "requiresPurchaseFlow": false,
@@ -1537,7 +2137,10 @@
         "featureKey": "trust_badges"
       },
       "compatibility": {
-        "documentSchemaVersions": [1, 2],
+        "documentSchemaVersions": [
+          1,
+          2
+        ],
         "accepts": [],
         "settingsRef": "registry:blocks/trust-badge"
       },
@@ -1555,7 +2158,9 @@
         "trustBadges.preset.securePackaging",
         "trustBadges.preset.qualityChecked"
       ],
-      "readinessRules": ["component.unavailable"]
+      "readinessRules": [
+        "component.unavailable"
+      ]
     }
   ]
 }
