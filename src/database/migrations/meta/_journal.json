@@ -526,6 +526,13 @@
       "when": 1794400004000,
       "tag": "0077_category_delete_protection",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1794400008000,
+      "tag": "0072_store_seo_metadata",
+      "breakpoints": true
     }
   ]
 }
