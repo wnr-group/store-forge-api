@@ -47,7 +47,7 @@ describe('Storefront Schemas and Golden Fixtures (AC-D-03, T-D2)', () => {
     });
     expect(nulls.meta_title).toBeNull();
     expect(nulls.meta_description).toBeNull();
-    // Older database function (before migration 0071): the keys are simply absent.
+    // Older database function (before migration 0072): the keys are simply absent.
     expect(storefrontSchema.parse(base).meta_title).toBeUndefined();
   });
 

@@ -33,7 +33,7 @@ interface StorefrontRaw {
   slug: string;
   description: string | null;
   logo_path: string | null;
-  /** Absent when the database function predates migration 0071. */
+  /** Absent when the database function predates migration 0072. */
   meta_title?: string | null;
   meta_description?: string | null;
   currency: string;
