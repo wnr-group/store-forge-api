@@ -3,6 +3,7 @@
  * Layout inside the `products` bucket:
  *   {tenantId}/{productId}/{file}        product media
  *   {tenantId}/collections/{id}/{file}   collection images
+ *   {tenantId}/categories/{id}/{file}    category images
  *   {tenantId}/store/{file}              store logo
  * The database CHECK constraints and the Storage policies enforce the same layout.
  */
@@ -27,6 +28,8 @@ export const productFolder = (tenantId: string, productId: string) =>
   `${tenantId}/${productId}`;
 export const collectionFolder = (tenantId: string, collectionId: string) =>
   `${tenantId}/collections/${collectionId}`;
+export const categoryFolder = (tenantId: string, categoryId: string) =>
+  `${tenantId}/categories/${categoryId}`;
 export const storeFolder = (tenantId: string) => `${tenantId}/store`;
 
 /** True when `path` is a direct child file of `folder` with no traversal tricks. */

@@ -634,8 +634,12 @@ describe.skipIf(!migrationsAvailable)(
         // 184 adds the dashboard, billing and tenant billing routes of phase 5;
         // 185 adds the audit log filter options of phase 6.
         // 188 adds the three monitoring routes of phase 7;
-        // 191 adds the three platform logo routes (upload link, set, remove).
-        expect(ops.length - payments.length - orderRoutes.length).toBe(191);
+        // 191 adds the three platform logo routes (upload link, set, remove);
+        // 195 adds the four category hierarchy routes (tree, descendants, ancestors, move);
+        // 200 adds the five product-category assignment routes (list, set, add, remove, bulk);
+        // 201 adds the products of a category (GET /categories/{id}/products);
+        // 202 adds the dependencies of a category (GET /categories/{id}/dependencies).
+        expect(ops.length - payments.length - orderRoutes.length).toBe(202);
         expect(payments.sort()).toEqual([
           'delete /api/v1/payments/razorpay',
           'get /api/v1/payments/cod',

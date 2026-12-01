@@ -35,7 +35,13 @@ import {
   products,
   productVariants,
 } from '../../database/schema/index.js';
+import {
+  assignPrimaryOfNewProduct,
+  copyAssignments,
+  syncLegacyPrimary,
+} from '../product-categories/product-categories.store.js';
 import { productFolder } from '../storage/storage-paths.js';
+import { productListColumns, stockCondition } from './products.list-sql.js';
 import { StorageReferencesService } from '../storage/storage-references.service.js';
 import { getPrimaryStoreInTx } from '../store/store.service.js';
 import type {
@@ -54,13 +60,6 @@ import {
 
 const productNotFound = () =>
   notFound('That product no longer exists.', 'PRODUCT_NOT_FOUND');
-
-// NOTE: correlated subqueries use explicit "products"."id": Drizzle omits the table qualifier in single-table
-// selects, and a bare "id" would silently bind to the INNER table.
-/** Stock the merchant can actually sell: variant total for products with variants, else the product quantity. */
-const effectiveStock = sql<number>`case when "products"."has_variants"
-  then coalesce((select sum(v.quantity) from "product_variants" v where v.product_id = "products"."id" and v.is_active), 0)
-  else "products"."quantity" end`;
 
 /** Converts typed money to minor units; the store currency decides how many decimals are allowed. */
 function money(
@@ -123,27 +122,26 @@ export class ProductsService {
       where.push(or(ilike(products.name, term), ilike(products.sku, term)));
     }
     if (q.status !== 'all') where.push(eq(products.status, q.status));
-    if (q.category === 'none') where.push(sql`${products.categoryId} is null`);
+    // A product is in a category when the category is one of its assignments (its main category is always one of them).
+    // The main category is checked as well so the filter also works for products saved before the assignments existed.
+    const assigned = (extra: SQL) =>
+      sql`exists (select 1 from "product_categories" pc where pc.product_id = "products"."id" and pc.tenant_id = "products"."tenant_id" ${extra})`;
+    if (q.category === 'none')
+      where.push(
+        sql`("products"."category_id" is null and not ${assigned(sql``)})`,
+      );
     else if (q.category !== 'all')
-      where.push(eq(products.categoryId, q.category));
-    switch (q.stock) {
-      case 'untracked':
-        where.push(eq(products.trackInventory, false));
-        break;
-      case 'out':
-        where.push(sql`${products.trackInventory} and ${effectiveStock} <= 0`);
-        break;
-      case 'low':
-        where.push(
-          sql`${products.trackInventory} and ${effectiveStock} > 0 and ${effectiveStock} <= ${products.lowStockThreshold}`,
-        );
-        break;
-      case 'in':
-        where.push(
-          sql`${products.trackInventory} and ${effectiveStock} > ${products.lowStockThreshold}`,
-        );
-        break;
-    }
+      where.push(
+        sql`("products"."category_id" = ${q.category} or ${assigned(sql`and pc.category_id = ${q.category}`)})`,
+      );
+    // Not in this category itself: neither assigned to it nor having it as the main category (`is distinct from`, not `<>`: a product
+    // without a main category must stay in the list). Another organization's category id
+    // matches nothing, so it excludes nothing (and the query is already limited to this organization's products).
+    if (q.excludeCategory)
+      where.push(
+        sql`("products"."category_id" is distinct from ${q.excludeCategory} and not ${assigned(sql`and pc.category_id = ${q.excludeCategory}`)})`,
+      );
+    where.push(stockCondition(q.stock));
     return and(...where) as SQL;
   }
 
@@ -164,25 +162,7 @@ export class ProductsService {
 
       const [rows, [{ total }]] = await Promise.all([
         tx
-          .select({
-            id: products.id,
-            name: products.name,
-            slug: products.slug,
-            sku: products.sku,
-            status: products.status,
-            priceMinor: products.priceMinor,
-            hasVariants: products.hasVariants,
-            variantCount: sql<number>`(select count(*)::int from "product_variants" v where v.product_id = "products"."id")`,
-            trackInventory: products.trackInventory,
-            stock: sql<number>`${effectiveStock}::int`,
-            lowStockThreshold: products.lowStockThreshold,
-            categoryName: categories.name,
-            imagePath: sql<
-              string | null
-            >`(select i.storage_path from "product_images" i where i.product_id = "products"."id" order by i.is_primary desc, i.position asc limit 1)`,
-            updatedAt: products.updatedAt,
-            createdAt: products.createdAt,
-          })
+          .select(productListColumns)
           .from(products)
           .leftJoin(categories, eq(categories.id, products.categoryId))
           .where(where)
@@ -514,6 +494,8 @@ export class ProductsService {
       slug,
       ...this.productColumns(values, currency),
     });
+    // The main category of a new product is also one of its assigned categories.
+    await assignPrimaryOfNewProduct(tx, tenantId, values.id, values.categoryId);
     if (values.options.length)
       await this.replaceOptions(tx, tenantId, values.id, values);
     let idByPath = new Map<string, string>();
@@ -807,6 +789,14 @@ export class ProductsService {
             ...this.productColumns(values, store.currency),
           })
           .where(and(eq(products.id, id), eq(products.tenantId, ctx.tenantId)));
+        // `categoryId` is the legacy single-category field: it sets the main category and keeps the assignments in step.
+        await syncLegacyPrimary(
+          tx,
+          ctx.tenantId,
+          id,
+          current.product.categoryId,
+          values.categoryId,
+        );
         await this.replaceOptions(tx, ctx.tenantId, id, values);
         const images = await this.syncImages(
           tx,
@@ -932,6 +922,8 @@ export class ProductsService {
             updatedAt: undefined,
           })
           .returning({ id: products.id });
+        // The copy has the same categories (and the same main category) as the original.
+        await copyAssignments(tx, ctx.tenantId, id, copy.id, src.categoryId);
         if (options.length)
           await tx.insert(productOptions).values(
             options.map((o) => ({

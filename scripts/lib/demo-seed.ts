@@ -20,6 +20,7 @@ import {
   inventoryAdjustments,
   orderItems,
   orders,
+  productCategories,
   productOptions,
   products,
   productVariants,
@@ -235,6 +236,11 @@ export async function seedDemoData(
       skipped: a.skipped + b.skipped,
     };
     counts.products = await insertAll(t, products, plan.products);
+    counts.productCategories = await insertAll(
+      t,
+      productCategories,
+      plan.productCategories,
+    );
     counts.productOptions = await insertAll(t, productOptions, plan.options);
     counts.productVariants = await insertAll(t, productVariants, plan.variants);
     counts.collections = await insertAll(t, collections, plan.collections);

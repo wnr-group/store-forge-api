@@ -49,7 +49,7 @@ export class ProductsController {
   @ApiEndpoint({
     summary: 'List products',
     description:
-      'See the products in your store, a page at a time. You can search by product name or SKU (the product code), filter by status, category or stock level, and sort the results. Searching, filtering and paging are all done by the server, so only the page you asked for is sent back. For example: `GET /products?page=1&limit=20&search=tee&status=active&stock=low&sortBy=price&sortOrder=asc`.',
+      'See the products in your store, a page at a time. You can search by product name or SKU (the product code), filter by status, category or stock level, and sort the results. To find the products that are not in a category yet (for example to add them to it), send `excludeCategory` with the category id. Searching, filtering and paging are all done by the server, so only the page you asked for is sent back. For example: `GET /products?page=1&limit=20&search=tee&status=active&stock=low&sortBy=price&sortOrder=asc`.',
     auth: 'org',
     permission: 'catalog:view',
     response: [ProductListItemDto],

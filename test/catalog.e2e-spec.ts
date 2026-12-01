@@ -67,12 +67,22 @@ describe.skipIf(!migrationsAvailable)(
         expect(loop.body.error.code).toBe('CATEGORY_CYCLE');
       });
 
-      it('deleting a parent turns its children into top-level categories', async () => {
+      // Changed in the category-management work: deleting a parent used to turn its children into top-level categories.
+      // It is now refused while the category has children or products (nothing is moved or deleted silently).
+      it('refuses to delete a parent that still has children, and deletes it once it is empty', async () => {
         const [parent, child] = (await alice.get('/categories').expect(200))
           .body.data;
+        const blocked = await alice
+          .delete(`/categories/${parent.id}`)
+          .expect(409);
+        expect(blocked.body.error).toMatchObject({
+          code: 'CATEGORY_HAS_DEPENDENCIES',
+          details: { children: 1, products: 0 },
+        });
+        const kept = await alice.get(`/categories/${child.id}`).expect(200);
+        expect(kept.body.data.parentId).toBe(parent.id);
+        await alice.delete(`/categories/${child.id}`).expect(200);
         await alice.delete(`/categories/${parent.id}`).expect(200);
-        const after = await alice.get(`/categories/${child.id}`).expect(200);
-        expect(after.body.data.parentId).toBeNull();
         await alice.get(`/categories/${parent.id}`).expect(404);
       });
     });

@@ -961,10 +961,19 @@ export function buildDemoPlan(tenantId: string, userId: string, now: Date) {
     );
   }
 
+  // A product's main category is also one of its assigned categories (product_categories, migration 0076).
+  const productCategories = products.map((p) => ({
+    id: id(`product-category:${String(p.id)}`),
+    tenantId,
+    productId: p.id as string,
+    categoryId: p.categoryId as string,
+  }));
+
   return {
     categories,
     collections,
     products,
+    productCategories,
     options,
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- strip planning-only fields
     variants: variants.map(({ productKey: _k, ...v }) => v),

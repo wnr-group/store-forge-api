@@ -35,11 +35,16 @@ export class ErrorResponseDto {
 export class Paginated<T> {
   constructor(
     readonly items: T[],
-    readonly meta: { page: number; limit: number; total: number },
+    readonly meta: { page: number; limit: number; total: number } & Record<
+      string,
+      unknown
+    >,
   ) {}
 }
 
-export const toMeta = (m: { page: number; limit: number; total: number }) => ({
+export const toMeta = (
+  m: { page: number; limit: number; total: number } & Record<string, unknown>,
+) => ({
   ...m,
   totalPages: Math.max(1, Math.ceil(m.total / m.limit)),
 });

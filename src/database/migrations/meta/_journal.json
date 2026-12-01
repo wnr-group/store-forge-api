@@ -484,6 +484,27 @@
       "when": 1794300051000,
       "tag": "0068_platform_logo",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1794400002000,
+      "tag": "0075_category_hierarchy_and_mapping",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1794400003000,
+      "tag": "0076_primary_category_invariant",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1794400004000,
+      "tag": "0077_category_delete_protection",
+      "breakpoints": true
     }
   ]
 }

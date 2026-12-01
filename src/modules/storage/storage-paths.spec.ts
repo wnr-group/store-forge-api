@@ -1,4 +1,5 @@
 import {
+  categoryFolder,
   collectionFolder,
   isDirectChild,
   newObjectName,
@@ -13,6 +14,7 @@ describe('storage paths', () => {
   it('builds the folder layout the Storage policies and CHECK constraints expect', () => {
     expect(productFolder(T, P)).toBe(`${T}/${P}`);
     expect(collectionFolder(T, P)).toBe(`${T}/collections/${P}`);
+    expect(categoryFolder(T, P)).toBe(`${T}/categories/${P}`);
     expect(storeFolder(T)).toBe(`${T}/store`);
   });
 
