@@ -6,4 +6,8 @@ export const TEST_ENV = {
   AUTH_BFF_SECRET: 'test-bff-secret-test-bff-secret-12345',
   DATABASE_URL:
     'postgresql://storeforge_app.testref:test-password@localhost:6543/postgres',
+  // Blank on purpose: a developer's local .env must not switch on platform payments in tests.
+  RAZORPAY_PLATFORM_KEY_ID: '',
+  RAZORPAY_PLATFORM_KEY_SECRET: '',
+  RAZORPAY_PLATFORM_WEBHOOK_SECRET: '',
 } as const;
