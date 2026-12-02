@@ -143,8 +143,6 @@ export const strideAboutPage = (): PageDocument =>
           title: 'Teams and clubs',
           highlightText: '',
           link: '/contact',
-          backgroundColor: '#272f86',
-          textColor: '#ffffff',
         },
         [
           ['h', heading('Kit out the whole squad.')],
@@ -293,8 +291,6 @@ export const strideContactPage = (): PageDocument =>
           title: 'Bulk orders',
           highlightText: '',
           link: '/contact',
-          backgroundColor: '#272f86',
-          textColor: '#ffffff',
         },
         [
           ['h', heading('Supplying teams, shops and clubs.')],

@@ -516,7 +516,7 @@ const isSchema2 = (doc: unknown): boolean =>
   doc !== null &&
   (doc as { schemaVersion?: unknown }).schemaVersion === 2;
 
-const revisionConflict = (currentRevision: number) =>
+export const revisionConflict = (currentRevision: number) =>
   conflict(
     'Someone else changed this design. Reload to see their changes before saving.',
     { revision: `Current revision is ${currentRevision}.` },

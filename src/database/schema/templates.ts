@@ -159,6 +159,9 @@ export const storeThemes = pgTable(
     tenantId: uuid('tenant_id').notNull(),
     themeId: uuid('theme_id').notNull(),
     themeVersion: integer('theme_version').notNull(),
+    /** Preset last applied to the draft (migration 0078); cleared when a theme is applied. */
+    selectedPresetId: uuid('selected_preset_id'),
+    selectedPresetVersion: integer('selected_preset_version'),
     appliedBy: uuid('applied_by'),
     appliedAt: timestamp('applied_at', { withTimezone: true })
       .notNull()
