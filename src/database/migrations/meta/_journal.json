@@ -526,6 +526,20 @@
       "when": 1794400004000,
       "tag": "0077_category_delete_protection",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1794400005000,
+      "tag": "0078_theme_presets",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1794400006000,
+      "tag": "0079_theme_preset_section_colors",
+      "breakpoints": true
     }
   ]
 }

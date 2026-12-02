@@ -4,6 +4,7 @@ import { ApiEndpoint } from '../../common/decorators/api-endpoint.decorator.js';
 import { Public } from '../../common/decorators/decorators.js';
 import { invalid } from '../../common/app.exception.js';
 import { PublicRecommendationsQueryDto } from '../recommendations/recommendations.dto.js';
+import { PublicThemeDto } from '../themes/presets.dto.js';
 import { RecordWebVitalsDto } from '../studio/studio.dto.js';
 import {
   PublicBrandingDto,
@@ -113,6 +114,22 @@ export class PublicController {
       kind,
       resource?.toLowerCase().slice(0, 100),
     );
+  }
+
+  @Get('storefronts/:slug/theme')
+  @ApiParam({ name: 'slug', example: 'acme-store' })
+  @ApiEndpoint({
+    summary: 'View the published theme settings of a store',
+    description:
+      'Get only the theme settings (colours, fonts, buttons, layout) shoppers should see. Drafts are never returned, and `theme` is null when nothing is published. Anyone can call it without signing in. Unknown, inactive or suspended stores give a 404.',
+    auth: 'public',
+    response: PublicThemeDto,
+    message: 'Storefront theme retrieved successfully',
+    errors: [404],
+  })
+  async theme(@Param('slug') slug: string) {
+    const layout = await this.publicService.layout(slug.toLowerCase(), 'index');
+    return { theme: (layout.theme as Record<string, unknown> | null) ?? null };
   }
 
   @Get('storefronts/:slug/collections')
