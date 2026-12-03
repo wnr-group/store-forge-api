@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EntitlementsService } from '../entitlements/entitlements.service.js';
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
 import {
   AppException,
   forbidden,
@@ -19,7 +19,11 @@ import {
   rowsOf,
   type DbTx,
 } from '../../database/database.service.js';
-import { memberships } from '../../database/schema/index.js';
+import {
+  memberships,
+  storeMembers,
+  stores,
+} from '../../database/schema/index.js';
 import type {
   MemberCapability,
   MemberPermissions,
@@ -151,6 +155,36 @@ export class TeamService {
             permissions: dto.permissions,
             capabilities: dto.capabilities ?? [],
           });
+          // Which stores the member may work in: the ones named (they must be this organization's), else every store it has now.
+          const wanted = dto.storeIds ? [...new Set(dto.storeIds)] : null;
+          const eligible = await tx
+            .select({ id: stores.id })
+            .from(stores)
+            .where(
+              and(
+                eq(stores.tenantId, ctx.tenantId),
+                ne(stores.status, 'archived'),
+                wanted ? inArray(stores.id, wanted) : undefined,
+              ),
+            );
+          const assigned = eligible.length
+            ? await tx
+                .insert(storeMembers)
+                .values(
+                  eligible.map((e) => ({
+                    storeId: e.id,
+                    tenantId: ctx.tenantId,
+                    userId: user.id,
+                  })),
+                )
+                .returning({ storeId: storeMembers.storeId })
+            : [];
+          if (wanted && assigned.length !== wanted.length)
+            throw invalid(
+              'One of the stores is not a store of your organization.',
+              { storeIds: 'Choose stores of your organization' },
+              'STORE_NOT_FOUND',
+            );
         }),
       );
     } catch (e) {

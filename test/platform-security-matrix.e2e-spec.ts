@@ -333,8 +333,12 @@ describe.skipIf(!migrationsAvailable)('platform security matrix (e2e)', () => {
         (x) => x.method === 'get' && !x.path.includes(UUID),
       ))
         if (
-          (await call(r, ownerB, { 'X-Organization-Id': w.tenantB })).status ===
-          200
+          (
+            await call(r, ownerB, {
+              'X-Organization-Id': w.tenantB,
+              'X-Store-Id': w.storeB,
+            })
+          ).status === 200
         )
           ok++;
       expect(ok).toBeGreaterThan(10);

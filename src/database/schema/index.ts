@@ -4,6 +4,7 @@ export * from './memberships.js';
 export * from './platform-admins.js';
 export * from './profiles.js';
 export * from './stores.js';
+export * from './store-domains.js';
 export * from './tenants.js';
 export * from './catalog.js';
 export * from './customers.js';

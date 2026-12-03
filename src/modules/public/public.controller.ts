@@ -67,6 +67,21 @@ export class PublicController {
     return this.publicService.host(subdomain.toLowerCase());
   }
 
+  @Get('domains/:domain')
+  @ApiParam({ name: 'domain', example: 'www.electronics.com' })
+  @ApiEndpoint({
+    summary: 'Find the store a custom domain names',
+    description:
+      "Turn a custom domain (for example `www.electronics.com`) into the store's slug and its organization's public id. It resolves to the same store as the generated address. Only verified domains of active stores resolve; anything else is a 404 in every case. Anyone can call it without signing in.",
+    auth: 'public',
+    response: PublicHostDto,
+    message: 'Store domain resolved successfully',
+    errors: [404],
+  })
+  domainHost(@Param('domain') domain: string) {
+    return this.publicService.domainHost(domain.trim().toLowerCase());
+  }
+
   @Get('storefronts/:slug')
   @ApiParam({ name: 'slug', example: 'acme-store' })
   @ApiEndpoint({

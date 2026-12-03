@@ -7,6 +7,7 @@ import {
   rowsOf,
   type DbTx,
 } from '../../database/database.service.js';
+import { runWithStoreScope } from '../../database/store-scope.js';
 import { NO_TENANT } from '../orders/checkout.service.js';
 import {
   RazorpayClient,
@@ -14,7 +15,7 @@ import {
   type RazorpayPayment,
 } from '../payments/razorpay.client.js';
 import {
-  loadRazorpayAccount,
+  loadAllRazorpayAccounts,
   type RazorpayAccount,
 } from '../payments/razorpay-credentials.js';
 import { verifyWebhookSignature } from '../payments/razorpay-signature.js';
@@ -78,10 +79,12 @@ export class RazorpayWebhookService {
     );
     if (!tenantId) throw unauthorized();
 
-    let account: RazorpayAccount | null;
+    // Each store has its own Razorpay account and webhook secret. The store this event belongs to is the one whose secret verifies its
+    // signature: nothing in the unverified body decides it.
+    let accounts: { storeId: string; account: RazorpayAccount }[];
     try {
-      account = await this.db.withCheckout(tenantId, (tx) =>
-        loadRazorpayAccount(tx, tenantId),
+      accounts = await this.db.withCheckout(tenantId, (tx) =>
+        loadAllRazorpayAccounts(tx, tenantId),
       );
     } catch {
       this.logger.error({ event: 'webhook.credentials_unreadable', tenantId });
@@ -91,14 +94,27 @@ export class RazorpayWebhookService {
         { code: 'PAYMENTS_UNAVAILABLE' },
       );
     }
-    if (
-      !account?.webhookSecret ||
-      !verifyWebhookSignature(raw, signature, account.webhookSecret)
-    ) {
+    const verified = accounts.find(
+      (a) =>
+        a.account.webhookSecret &&
+        verifyWebhookSignature(raw, signature, a.account.webhookSecret),
+    );
+    if (!verified) {
       this.logger.warn({ event: 'webhook.signature_invalid', tenantId });
       throw unauthorized();
     }
+    // Everything from here on works for that one store.
+    return runWithStoreScope({ tenantId, storeId: verified.storeId }, () =>
+      this.handleVerified(tenantId, verified.account, raw, eventIdHeader),
+    );
+  }
 
+  private async handleVerified(
+    tenantId: string,
+    account: RazorpayAccount,
+    raw: Buffer,
+    eventIdHeader: string | undefined,
+  ): Promise<{ result: WebhookResult }> {
     let body: Json;
     try {
       body = JSON.parse(raw.toString('utf8')) as Json;

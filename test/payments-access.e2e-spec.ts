@@ -643,8 +643,11 @@ describe.skipIf(!migrationsAvailable)(
         // 208 adds self-service sign-up: POST /auth/register and the four /signup routes (status, checkout, verify-payment, store);
         // 210 adds the store-host handoff: POST /auth/handoff and POST /auth/handoff/exchange;
         // 212 adds public category navigation: GET /public/storefronts/{slug}/categories and /categories/{categorySlug};
-        // 219 adds the seven theme preset routes (presets list and read, store theme configuration, preview, apply-preset, configuration draft, public storefront theme).
-        expect(ops.length - payments.length - orderRoutes.length).toBe(219);
+        // 219 adds the seven theme preset routes (presets list and read, store theme configuration, preview, apply-preset, configuration draft, public storefront theme);
+        // 234 adds multi-store management: nine /stores routes (list, usage, slug availability, by address, create, read, edit, archive, restore),
+        // five store domain routes (list, add, set primary, remove, verify) and the public custom domain lookup;
+        // 236 adds the two store member routes (who may work in a store, choose who may).
+        expect(ops.length - payments.length - orderRoutes.length).toBe(236);
         expect(payments.sort()).toEqual([
           'delete /api/v1/payments/razorpay',
           'get /api/v1/payments/cod',

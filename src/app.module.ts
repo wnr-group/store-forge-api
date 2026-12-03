@@ -8,6 +8,8 @@ import { MonitoringModule } from './modules/monitoring/monitoring.module.js';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { PublicStoreScopeInterceptor } from './common/interceptors/public-store-scope.interceptor.js';
+import { StoreScopeInterceptor } from './common/interceptors/store-scope.interceptor.js';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard.js';
 import { requestMetaMiddleware } from './common/request-meta.js';
 import { CsrfGuard } from './common/guards/csrf.guard.js';
@@ -53,6 +55,7 @@ import { HealthModule } from './modules/health/health.module.js';
 import { OrganizationsModule } from './modules/organizations/organizations.module.js';
 import { StorageModule } from './modules/storage/storage.module.js';
 import { StoreModule } from './modules/store/store.module.js';
+import { StoresModule } from './modules/stores/stores.module.js';
 import { StudioModule } from './modules/studio/studio.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
@@ -79,6 +82,7 @@ import { UsersModule } from './modules/users/users.module.js';
     UsersModule,
     OrganizationsModule,
     StoreModule,
+    StoresModule,
     StorageModule,
     CategoriesModule,
     CollectionsModule,
@@ -119,6 +123,8 @@ import { UsersModule } from './modules/users/users.module.js';
     { provide: APP_GUARD, useClass: FeatureGuard },
     { provide: APP_GUARD, useClass: PlatformAdminGuard },
     { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: StoreScopeInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: PublicStoreScopeInterceptor },
   ],
 })
 export class AppModule implements NestModule {

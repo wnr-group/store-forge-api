@@ -45,6 +45,7 @@ const PUBLIC_ROUTES = new Set([
   'GET /api/v1/public/stores/{slug}/orders/{orderNumber}',
   'POST /api/v1/public/stores/{slug}/orders/{orderNumber}/cancel',
   'GET /api/v1/public/hosts/{subdomain}',
+  'GET /api/v1/public/domains/{domain}',
   'GET /api/v1/public/storefronts/{slug}',
   'GET /api/v1/public/storefronts/{slug}/layout',
   'GET /api/v1/public/storefronts/{slug}/theme',
@@ -205,6 +206,8 @@ describe('OpenAPI coverage (e2e)', () => {
       'POST /api/v1/public/stores/{slug}/account/orders/{orderNumber}/cancel', // the shopper's session is the input
       'POST /api/v1/auth/logout', // the session is the cookie
       'POST /api/v1/auth/refresh',
+      'POST /api/v1/stores/{storeId}/restore', // acts on the store alone
+      'POST /api/v1/stores/{storeId}/domains/{domainId}/verify', // acts on the domain alone
     ]);
     const problems: string[] = [];
     for (const { key, op } of operations) {

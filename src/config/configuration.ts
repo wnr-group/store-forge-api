@@ -30,6 +30,7 @@ export interface AppConfig {
   checkout: { reservationMinutes: number };
   cron: { secret?: string };
   razorpay: { apiBaseUrl?: string };
+  customDomains: { rootDomain?: string; aRecord: string; cname: string };
   /** StoreForge's OWN Razorpay account, used to collect subscription payments from tenants. Optional. */
   razorpayPlatform: {
     keyId?: string;
@@ -74,6 +75,11 @@ export function buildConfig(env: EnvironmentVariables): AppConfig {
     checkout: { reservationMinutes: env.CHECKOUT_RESERVATION_MINUTES },
     cron: { secret: env.CRON_SECRET },
     razorpay: { apiBaseUrl: env.RAZORPAY_API_BASE_URL },
+    customDomains: {
+      rootDomain: env.PLATFORM_ROOT_DOMAIN?.trim().toLowerCase() || undefined,
+      aRecord: env.CUSTOM_DOMAIN_A_RECORD,
+      cname: env.CUSTOM_DOMAIN_CNAME.trim().toLowerCase(),
+    },
     razorpayPlatform: {
       keyId: env.RAZORPAY_PLATFORM_KEY_ID,
       keySecret: env.RAZORPAY_PLATFORM_KEY_SECRET,

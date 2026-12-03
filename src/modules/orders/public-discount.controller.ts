@@ -66,7 +66,7 @@ export class PublicDiscountController {
       quantity: l.quantity,
       expectedUnitPriceMinor: l.expectedUnitPriceMinor,
     }));
-    return this.db.withCheckout(store.tenantId, async (tx) => {
+    return this.db.withCheckout(store, async (tx) => {
       const { products, variants } = await loadCatalog(
         tx,
         store.tenantId,

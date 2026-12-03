@@ -20,6 +20,7 @@ import {
   CurrentOrg,
   CurrentUser,
   OrgScoped,
+  TenantWide,
 } from '../../common/decorators/decorators.js';
 import type {
   AuthUser,
@@ -98,6 +99,7 @@ class UploadTargetDto {
 @ApiTags('uploads')
 @Controller('uploads')
 @OrgScoped()
+@TenantWide()
 export class UploadsController {
   constructor(
     private readonly storage: StorageService,

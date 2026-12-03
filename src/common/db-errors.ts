@@ -83,7 +83,25 @@ const RULES: Rule[] = [
       ),
   },
   {
-    match: /stores_slug_key/,
+    match: /store_domains_verified_domain_key/,
+    error: () =>
+      conflict(
+        'That domain is already connected to another store.',
+        field('domain', 'This domain is already in use.'),
+        'DOMAIN_TAKEN',
+      ),
+  },
+  {
+    match: /store_domains_store_domain_key/,
+    error: () =>
+      conflict(
+        'That domain is already added to this store.',
+        field('domain', 'This domain is already added.'),
+        'DOMAIN_EXISTS',
+      ),
+  },
+  {
+    match: /stores_slug_key|stores_subdomain_key/,
     error: () =>
       conflict(
         'That store address is already taken.',

@@ -185,7 +185,7 @@ export class CarriersService {
           (tenant_id, provider_code, settings, secret_keys, secrets_ciphertext, iv, auth_tag, key_version, created_by, updated_by, updated_at)
         values (${org.tenantId}::uuid, ${code}, ${JSON.stringify(merged.settings)}::jsonb, ${pgTextArray(secretKeys)}::text[], ${encrypted.ciphertext},
           ${encrypted.iv}, ${encrypted.authTag}, ${encrypted.keyVersion}, ${org.userId}::uuid, ${org.userId}::uuid, now())
-        on conflict (tenant_id, provider_code) do update set
+        on conflict (store_id, provider_code) do update set
           settings = ${JSON.stringify(merged.settings)}::jsonb, secret_keys = ${pgTextArray(secretKeys)}::text[], secrets_ciphertext = ${encrypted.ciphertext},
           iv = ${encrypted.iv}, auth_tag = ${encrypted.authTag}, key_version = ${encrypted.keyVersion},
           updated_by = ${org.userId}::uuid, updated_at = now()`);
@@ -344,7 +344,7 @@ export class CarriersService {
       await tx.execute(sql`
         insert into public.tenant_shipping_preferences (tenant_id, selection_mode, strategy, updated_at, updated_by)
         values (${org.tenantId}::uuid, ${dto.selectionMode}, ${dto.strategy}, now(), ${org.userId}::uuid)
-        on conflict (tenant_id) do update set selection_mode = ${dto.selectionMode}, strategy = ${dto.strategy},
+        on conflict (store_id) do update set selection_mode = ${dto.selectionMode}, strategy = ${dto.strategy},
           updated_at = now(), updated_by = ${org.userId}::uuid`);
       return this.readPreferences(tx, org);
     });

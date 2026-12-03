@@ -7,6 +7,7 @@ import {
   type DbTx,
 } from '../../database/database.service.js';
 import type { ShipmentStatus } from '../../database/schema/shipping.js';
+import { runWithStoreScope } from '../../database/store-scope.js';
 import { NO_TENANT } from '../orders/checkout.service.js';
 import {
   CarrierError,
@@ -193,42 +194,45 @@ export class ShipmentTrackingService {
    * One carrier or tenant failing never stops the others, and a parcel that cannot be checked is simply tried again next run.
    */
   async syncDue(tenantLimit = 50, perTenant = 25): Promise<SyncResult> {
-    const tenants = await this.db.withCheckout(NO_TENANT, async (tx) =>
-      rowsOf<{ t: string }>(
+    // One STORE at a time: its carrier credentials are its own.
+    const stores = await this.db.withCheckout(NO_TENANT, async (tx) =>
+      rowsOf<{ tenant_id: string; store_id: string }>(
         await tx.execute(
-          sql`select public.tenants_needing_shipment_sync(${tenantLimit}, ${STALE_MINUTES}) as t`,
+          sql`select tenant_id, store_id from public.stores_needing_shipment_sync(${tenantLimit}, ${STALE_MINUTES})`,
         ),
-      ).map((r) => r.t),
+      ),
     );
     const result: SyncResult = {
-      tenants: tenants.length,
+      tenants: new Set(stores.map((s) => s.tenant_id)).size,
       shipments: 0,
       updated: 0,
       failed: 0,
     };
-    for (const tenantId of tenants) {
-      const due = await this.db.withCheckout(tenantId, async (tx) =>
-        rowsOf<{ id: string }>(
-          await tx.execute(sql`
+    for (const { tenant_id: tenantId, store_id: storeId } of stores) {
+      await runWithStoreScope({ tenantId, storeId }, async () => {
+        const due = await this.db.withCheckout(tenantId, async (tx) =>
+          rowsOf<{ id: string }>(
+            await tx.execute(sql`
             select id from public.shipments
             where tenant_id = ${tenantId}::uuid and awb is not null
               and status in ('created', 'picked_up', 'in_transit', 'out_for_delivery', 'undelivered', 'returning')
               and (last_synced_at is null or last_synced_at < now() - make_interval(mins => ${STALE_MINUTES}))
             order by last_synced_at nulls first limit ${perTenant}`),
-        ),
-      );
-      for (const { id } of due) {
-        result.shipments += 1;
-        try {
-          const { changed } = await this.refresh(tenantId, id, 'carrier_api');
-          if (changed) result.updated += 1;
-        } catch (error) {
-          result.failed += 1;
-          this.logger.warn(
-            `tracking sync failed for a shipment: ${error instanceof AppException ? error.code : error instanceof Error ? error.message : 'unknown'}`,
-          );
+          ),
+        );
+        for (const { id } of due) {
+          result.shipments += 1;
+          try {
+            const { changed } = await this.refresh(tenantId, id, 'carrier_api');
+            if (changed) result.updated += 1;
+          } catch (error) {
+            result.failed += 1;
+            this.logger.warn(
+              `tracking sync failed for a shipment: ${error instanceof AppException ? error.code : error instanceof Error ? error.message : 'unknown'}`,
+            );
+          }
         }
-      }
+      });
     }
     return result;
   }
@@ -243,30 +247,36 @@ export class ShipmentTrackingService {
     const awbs = awbsInPayload(body);
     if (awbs.length === 0) return;
     const found = await this.db.withCheckout(NO_TENANT, async (tx) =>
-      rowsOf<{ tenant_id: string; shipment_id: string }>(
+      rowsOf<{ tenant_id: string; store_id: string; shipment_id: string }>(
         await tx.execute(sql`
-          select tenant_id, shipment_id from public.shipments_for_carrier_webhook(${providerCode}, ${pgTextArray(awbs)}::text[])`),
+          select tenant_id, store_id, shipment_id from public.shipments_for_carrier_webhook_stores(${providerCode}, ${pgTextArray(awbs)}::text[])`),
       ),
     );
     for (const f of found.slice(0, MAX_WEBHOOK_SHIPMENTS)) {
-      try {
-        const fresh = await this.db.withCheckout(
-          f.tenant_id,
-          async (tx) =>
-            rowsOf<{ ok: boolean }>(
-              await tx.execute(sql`
+      // The parcel's own store: its carrier account answers, and nothing outside that store is touched.
+      await runWithStoreScope(
+        { tenantId: f.tenant_id, storeId: f.store_id },
+        async () => {
+          try {
+            const fresh = await this.db.withCheckout(
+              f.tenant_id,
+              async (tx) =>
+                rowsOf<{ ok: boolean }>(
+                  await tx.execute(sql`
               select (last_synced_at is null or last_synced_at < now() - make_interval(secs => ${WEBHOOK_MIN_AGE_SECONDS})) as ok
               from public.shipments where id = ${f.shipment_id}::uuid and tenant_id = ${f.tenant_id}::uuid`),
-            )[0]?.ok,
-        );
-        if (!fresh) continue;
-        await this.refresh(f.tenant_id, f.shipment_id, 'carrier_webhook');
-      } catch (error) {
-        // A failed lookup is retried by the scheduled sync; the carrier is always answered "received".
-        this.logger.warn(
-          `carrier webhook lookup failed: ${error instanceof AppException ? error.code : 'unknown'}`,
-        );
-      }
+                )[0]?.ok,
+            );
+            if (!fresh) return;
+            await this.refresh(f.tenant_id, f.shipment_id, 'carrier_webhook');
+          } catch (error) {
+            // A failed lookup is retried by the scheduled sync; the carrier is always answered "received".
+            this.logger.warn(
+              `carrier webhook lookup failed: ${error instanceof AppException ? error.code : 'unknown'}`,
+            );
+          }
+        },
+      );
     }
   }
 }

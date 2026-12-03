@@ -56,7 +56,7 @@ export class PublicShippingController {
       expectedUnitPriceMinor: l.expectedUnitPriceMinor,
     }));
     // The cart is read and priced from the database (no locks): subtotal and weight are never taken from the browser.
-    const priced = await this.db.withCheckout(store.tenantId, async (tx) => {
+    const priced = await this.db.withCheckout(store, async (tx) => {
       const { products, variants } = await loadCatalog(
         tx,
         store.tenantId,
