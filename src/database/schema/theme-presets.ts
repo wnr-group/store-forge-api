@@ -10,7 +10,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 /**
- * Theme presets (migration 0078): the GLOBAL, read-only-for-the-app look variations of a catalogue theme, written
+ * Theme presets (migration 0079): the GLOBAL, read-only-for-the-app look variations of a catalogue theme, written
  * by `npm run db:seed:themes`. A preset only holds design tokens (a subset of the theme_settings groups). Applying
  * one copies its tokens into the store's own theme_settings draft, so a store never shares mutable rows and a later
  * preset version cannot change an existing storefront.
