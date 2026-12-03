@@ -121,6 +121,43 @@ describe.skipIf(!migrationsAvailable)(
         );
         await get('/public/storefronts/alpha-two/collections/sale').expect(404);
       });
+
+      it('keeps the categories of one store out of the other', async () => {
+        await t.db.asOwner(async (pg) => {
+          await pg.query(
+            `insert into categories (tenant_id, store_id, name, slug) values ($1, $2, 'Kitchen', 'kitchen'), ($1, $3, 'Tableware', 'tableware')`,
+            [w.tenantA, s1, s2],
+          );
+          await pg.query(
+            `insert into product_categories (tenant_id, store_id, product_id, category_id)
+             select p.tenant_id, p.store_id, p.id, c.id from products p
+             join categories c on c.store_id = p.store_id
+             where p.slug in ('mug', 'cup') and c.slug in ('kitchen', 'tableware')`,
+          );
+        });
+        const categories = async (slug: string) =>
+          (
+            (await get(`/public/storefronts/${slug}/categories`).expect(200))
+              .body.data as { slug: string }[]
+          ).map((c) => c.slug);
+        expect(await categories('alpha-shop')).toEqual(['kitchen']);
+        expect(await categories('alpha-two')).toEqual(['tableware']);
+        const products = async (slug: string, category: string) =>
+          (
+            (
+              await get(
+                `/public/storefronts/${slug}/categories/${category}`,
+              ).expect(200)
+            ).body.data.products as { name: string }[]
+          ).map((p) => p.name);
+        expect(await products('alpha-shop', 'kitchen')).toEqual(['Mug']);
+        await get('/public/storefronts/alpha-shop/categories/tableware').expect(
+          404,
+        );
+        await get('/public/storefronts/alpha-two/categories/kitchen').expect(
+          404,
+        );
+      });
     });
 
     describe('buying', () => {

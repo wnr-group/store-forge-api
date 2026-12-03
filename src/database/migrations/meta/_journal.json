@@ -596,6 +596,13 @@
       "when": 1794400007900,
       "tag": "0087_store_isolation_report_functions",
       "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1794400007950,
+      "tag": "0088_store_isolation_public_categories",
+      "breakpoints": true
     }
   ]
 }
