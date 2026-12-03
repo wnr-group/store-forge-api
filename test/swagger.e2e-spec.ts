@@ -49,6 +49,8 @@ const PUBLIC_ROUTES = new Set([
   'GET /api/v1/public/storefronts/{slug}/layout',
   'GET /api/v1/public/storefronts/{slug}/collections',
   'GET /api/v1/public/storefronts/{slug}/collections/{collectionSlug}',
+  'GET /api/v1/public/storefronts/{slug}/categories',
+  'GET /api/v1/public/storefronts/{slug}/categories/{categorySlug}',
   'GET /api/v1/public/storefronts/{slug}/products/{productSlug}',
   'GET /api/v1/public/storefronts/{slug}/pages',
   'GET /api/v1/public/storefronts/{slug}/pages/{pageSlug}',

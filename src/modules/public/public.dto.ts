@@ -103,6 +103,32 @@ export class PublicCollectionDto {
   @ApiProperty() product_count!: number;
 }
 
+/** One active category of the public category tree, with its active subcategories nested in `children`. */
+export class PublicCategoryNodeDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({
+    format: 'uuid',
+    nullable: true,
+    description: 'The parent category, or null for a top-level category.',
+  })
+  parent_id!: string | null;
+  @ApiProperty() name!: string;
+  @ApiProperty() slug!: string;
+  @ApiPropertyOptional({ nullable: true }) description!: string | null;
+  @ApiPropertyOptional({ nullable: true }) image_path!: string | null;
+  @ApiProperty({ description: 'Position among its siblings, lowest first.' })
+  display_order!: number;
+  @ApiProperty({
+    description:
+      'Active products assigned directly to this category (subcategories are not counted).',
+  })
+  product_count!: number;
+  @ApiProperty({ description: '1 for a top-level category.' })
+  depth!: number;
+  @ApiProperty({ type: () => [PublicCategoryNodeDto] })
+  children!: PublicCategoryNodeDto[];
+}
+
 export class PublicResourceDto {
   @ApiProperty({
     type: 'object',
@@ -122,6 +148,13 @@ export class PublicResourceDto {
     additionalProperties: true,
   })
   collection?: Record<string, unknown>;
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+    description:
+      'The category itself: id, name, slug, description, image_path.',
+  })
+  category?: Record<string, unknown>;
   @ApiPropertyOptional({
     type: 'array',
     items: { type: 'object', additionalProperties: true },
