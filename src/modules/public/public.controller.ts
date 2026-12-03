@@ -7,6 +7,7 @@ import { PublicRecommendationsQueryDto } from '../recommendations/recommendation
 import { RecordWebVitalsDto } from '../studio/studio.dto.js';
 import {
   PublicBrandingDto,
+  PublicCategoryNodeDto,
   PublicCollectionDto,
   PublicHostDto,
   PublicLayoutDto,
@@ -171,6 +172,43 @@ export class PublicController {
     return this.publicService.collection(
       slug.toLowerCase(),
       collectionSlug.toLowerCase().slice(0, 200),
+    );
+  }
+
+  @Get('storefronts/:slug/categories')
+  @ApiParam({ name: 'slug', example: 'acme-store' })
+  @ApiEndpoint({
+    summary: 'View the category tree of a public store',
+    description:
+      'Get the active categories a shopper can browse, nested under their parent categories and in the order the store set. An inactive category hides every category below it. Each category says how many active products are assigned to it directly. A store without categories gives an empty list. Anyone can call it without signing in. Unknown, inactive or suspended stores give a 404.',
+    auth: 'public',
+    response: [PublicCategoryNodeDto],
+    message: 'Categories retrieved successfully',
+    errors: [404],
+  })
+  categories(@Param('slug') slug: string) {
+    return this.publicService.categories(slug.toLowerCase());
+  }
+
+  @Get('storefronts/:slug/categories/:categorySlug')
+  @ApiParam({ name: 'slug', example: 'acme-store' })
+  @ApiParam({ name: 'categorySlug', example: 'engine-parts' })
+  @ApiEndpoint({
+    summary: 'View one category of a public store',
+    description:
+      'Get an active category with the active products assigned to it, by name. Subcategories come from the category tree. Anyone can call it without signing in. Unknown, inactive or suspended stores give a 404 (STORE_NOT_FOUND); unknown or inactive categories, and categories below an inactive category, give a 404 (CATEGORY_NOT_FOUND).',
+    auth: 'public',
+    response: PublicResourceDto,
+    message: 'Category retrieved successfully',
+    errors: [404],
+  })
+  category(
+    @Param('slug') slug: string,
+    @Param('categorySlug') categorySlug: string,
+  ) {
+    return this.publicService.category(
+      slug.toLowerCase(),
+      categorySlug.toLowerCase().slice(0, 200),
     );
   }
 

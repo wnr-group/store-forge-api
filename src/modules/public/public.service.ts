@@ -15,8 +15,13 @@ import {
   LIMIT_KEYS,
 } from '../../common/constants/plan-catalog.js';
 import { minorToInput } from '../../common/utils/money.js';
+import {
+  buildTree,
+  type TreeNode,
+} from '../categories/categories.hierarchy.js';
 import type {
   PublicBrandingDto,
+  PublicCategoryNodeDto,
   PublicHostDto,
   PublicPlanDto,
   StorefrontDto,
@@ -45,6 +50,39 @@ interface StorefrontRaw {
   }[];
   template?: Record<string, unknown> | null;
 }
+
+/** One row of get_public_categories(): an active category of the store (flat; parent_id links the tree). */
+interface PublicCategoryRaw {
+  id: string;
+  parent_id: string | null;
+  name: string;
+  slug: string;
+  description: string | null;
+  image_path: string | null;
+  display_order: number;
+  product_count: number;
+}
+
+type PublicCategoryRow = PublicCategoryRaw & {
+  parentId: string | null;
+  displayOrder: number;
+};
+
+/** A nested node in the public (snake_case) shape, without the helper's camelCase keys and child count. */
+const toPublicCategoryNode = (
+  n: TreeNode<PublicCategoryRow>,
+): PublicCategoryNodeDto => ({
+  id: n.id,
+  parent_id: n.parent_id,
+  name: n.name,
+  slug: n.slug,
+  description: n.description,
+  image_path: n.image_path,
+  display_order: n.display_order,
+  product_count: n.product_count,
+  depth: n.depth,
+  children: n.children.map(toPublicCategoryNode),
+});
 
 /**
  * Anonymous reads. They run as the request role with NO identity, which sees no rows through RLS: the only way to
@@ -283,6 +321,62 @@ export class PublicService {
       string,
       unknown
     >;
+  }
+
+  /**
+   * The store's active category tree for storefront navigation. The database function returns the active categories
+   * flat (an inactive category hides its branch); they are nested here with the same helper and sibling order as the
+   * admin category tree (display order, then name, then id). A store without categories gets an empty list.
+   */
+  async categories(slug: string): Promise<PublicCategoryNodeDto[]> {
+    const raw = await this.db.withPublic(
+      async (tx) =>
+        rowsOf<{ c: unknown }>(
+          await tx.execute(
+            sql`select public.get_public_categories(${slug}) as c`,
+          ),
+        )[0]?.c,
+    );
+    if (raw === null || raw === undefined)
+      throw notFound('Store not found.', 'STORE_NOT_FOUND');
+    const parsed: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    const rows: PublicCategoryRow[] = (
+      Array.isArray(parsed) ? (parsed as PublicCategoryRaw[]) : []
+    ).map((r) => ({
+      ...r,
+      parentId: r.parent_id,
+      displayOrder: r.display_order,
+    }));
+    const rootIds = rows.filter((r) => r.parentId === null).map((r) => r.id);
+    return buildTree(rows, rootIds).map(toPublicCategoryNode);
+  }
+
+  /**
+   * One active category with the active products assigned to it (product cards, like a collection). Unknown, inactive or
+   * suspended stores are "store not found"; an unknown category, an inactive one or one below an inactive category is
+   * "category not found".
+   */
+  async category(
+    slug: string,
+    categorySlug: string,
+  ): Promise<Record<string, unknown>> {
+    const raw = await this.db.withPublic(
+      async (tx) =>
+        rowsOf<{ c: unknown }>(
+          await tx.execute(
+            sql`select public.get_public_category(${slug}, ${categorySlug}) as c`,
+          ),
+        )[0]?.c,
+    );
+    if (raw === null || raw === undefined)
+      throw notFound('Store not found.', 'STORE_NOT_FOUND');
+    const parsed = (typeof raw === 'string' ? JSON.parse(raw) : raw) as Record<
+      string,
+      unknown
+    >;
+    if (!parsed.category)
+      throw notFound('Category not found.', 'CATEGORY_NOT_FOUND');
+    return parsed;
   }
 
   /** Titles and addresses of the published content pages, for menus. */
