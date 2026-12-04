@@ -43,7 +43,7 @@ import {
 import { productFolder } from '../storage/storage-paths.js';
 import { productListColumns, stockCondition } from './products.list-sql.js';
 import { StorageReferencesService } from '../storage/storage-references.service.js';
-import { getPrimaryStoreInTx } from '../store/store.service.js';
+import { getStoreInTx } from '../store/store.service.js';
 import type {
   BulkCountDto,
   CreateProductDto,
@@ -727,7 +727,7 @@ export class ProductsService {
     assertProductRules(values);
     await mapErrors(() =>
       this.db.withUser(ctx.userId, async (tx) => {
-        const store = await getPrimaryStoreInTx(tx, ctx.tenantId);
+        const store = await getStoreInTx(tx, ctx);
         if (!store)
           throw notFound(
             'This workspace does not have a store.',
@@ -763,7 +763,7 @@ export class ProductsService {
       this.db.withUser(ctx.userId, async (tx) => {
         const current = await this.detailInTx(tx, ctx.tenantId, id);
         if (!current) throw productNotFound();
-        const store = await getPrimaryStoreInTx(tx, ctx.tenantId);
+        const store = await getStoreInTx(tx, ctx);
         if (!store)
           throw notFound(
             'This workspace does not have a store.',

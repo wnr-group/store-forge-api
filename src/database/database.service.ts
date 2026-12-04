@@ -83,11 +83,16 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Runs `fn` as the tenant-pinned checkout role (guest checkout, payment webhooks, expiry job). `tenantId` must be
-   * resolved server-side; see withCheckoutContext.
+   * Runs `fn` as the tenant-pinned checkout role (guest checkout, payment webhooks, expiry job). The tenant (and the store, when a
+   * request is about one store) must be resolved server-side; see withCheckoutContext. Pass the resolved storefront (`{ tenantId,
+   * storeId }`) for a shopper's request: it then sees and writes only that store. A bare tenant id keeps a tenant-wide view, which only
+   * jobs and webhooks use.
    */
-  withCheckout<T>(tenantId: string, fn: (tx: DbTx) => Promise<T>): Promise<T> {
-    return withCheckoutContext(this.db, tenantId, fn);
+  withCheckout<T>(
+    scope: string | { tenantId: string; storeId?: string },
+    fn: (tx: DbTx) => Promise<T>,
+  ): Promise<T> {
+    return withCheckoutContext(this.db, scope, fn);
   }
 
   async ping(): Promise<boolean> {

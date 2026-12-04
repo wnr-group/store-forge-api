@@ -3,8 +3,9 @@
  * they live here); which plan includes which, and every number, is data that Platform Admins edit (tables `plan_features`
  * and `plan_limits`). Nothing in this file says what a plan called "Starter" contains.
  *
- * Only things that exist in StoreForge are listed. Custom domains and API request metering are not features of the
- * product today, so they are deliberately absent rather than offered as switches that do nothing.
+ * Only things that exist in StoreForge are listed. API request metering is not a feature of the product today, so it is
+ * deliberately absent rather than offered as a switch that does nothing. Custom domains are available to every plan; how
+ * many STORES a plan allows is the `stores` limit (no row = unlimited).
  */
 export const FEATURE_KEYS = [
   'discount_codes',
@@ -74,6 +75,7 @@ export const LIMIT_KEYS = [
   'products',
   'staff_accounts',
   'orders_per_month',
+  'stores',
   'storage_bytes',
 ] as const;
 export type LimitKey = (typeof LIMIT_KEYS)[number];
@@ -106,6 +108,13 @@ export const LIMIT_CATALOG: Record<
       'Orders placed in a calendar month (UTC). Reported and warned about, never used to refuse an order.',
     unit: 'count',
     enforced: false,
+  },
+  stores: {
+    label: 'Stores',
+    description:
+      'Active stores in the organization. Archived stores do not count; restoring one counts it again.',
+    unit: 'count',
+    enforced: true,
   },
   storage_bytes: {
     label: 'Storage',

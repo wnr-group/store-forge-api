@@ -17,6 +17,8 @@ const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
 export interface CustomerStore {
   tenantId: string;
+  /** The store the shopper is in: the account, session and orders are this store's alone. */
+  storeId: string;
   currency: string;
 }
 
@@ -53,14 +55,18 @@ export class CustomerSessionService {
     const row = await this.db.withCheckout(
       NO_TENANT,
       async (tx) =>
-        rowsOf<{ tenant_id: string; currency: string }>(
+        rowsOf<{ tenant_id: string; currency: string; store_id: string }>(
           await tx.execute(
-            sql`select tenant_id, currency from public.get_checkout_store(${slug})`,
+            sql`select tenant_id, currency, store_id from public.get_checkout_store(${slug})`,
           ),
         )[0],
     );
     if (!row) throw notFound('Store not found.', 'STORE_NOT_FOUND');
-    return { tenantId: row.tenant_id, currency: row.currency };
+    return {
+      tenantId: row.tenant_id,
+      storeId: row.store_id,
+      currency: row.currency,
+    };
   }
 
   /** The shopper behind a token, or null (unknown, expired, signed out, or from another store). */

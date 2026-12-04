@@ -104,7 +104,7 @@ export class ShippingToolsService {
         insert into public.tenant_shipping_origin (tenant_id, name, phone, email, line1, line2, city, state, state_code, postal_code, updated_at, updated_by)
         values (${org.tenantId}::uuid, ${dto.name}, ${dto.phone}, ${dto.email ?? null}, ${dto.line1}, ${dto.line2 ?? null}, ${dto.city},
           ${state.name}, ${state.code}, ${dto.postalCode}, now(), ${org.userId}::uuid)
-        on conflict (tenant_id) do update set name = ${dto.name}, phone = ${dto.phone}, email = ${dto.email ?? null}, line1 = ${dto.line1},
+        on conflict (store_id) do update set name = ${dto.name}, phone = ${dto.phone}, email = ${dto.email ?? null}, line1 = ${dto.line1},
           line2 = ${dto.line2 ?? null}, city = ${dto.city}, state = ${state.name}, state_code = ${state.code}, postal_code = ${dto.postalCode},
           updated_at = now(), updated_by = ${org.userId}::uuid`),
     );

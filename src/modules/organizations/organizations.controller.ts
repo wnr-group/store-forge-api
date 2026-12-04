@@ -5,6 +5,7 @@ import {
   CurrentOrg,
   CurrentUser,
   RequirePermission,
+  TenantWide,
 } from '../../common/decorators/decorators.js';
 import type {
   AuthUser,
@@ -17,6 +18,7 @@ import {
 import { OrganizationsService } from './organizations.service.js';
 
 @ApiTags('organizations')
+@TenantWide()
 @Controller('organizations')
 export class OrganizationsController {
   constructor(private readonly organizations: OrganizationsService) {}

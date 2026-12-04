@@ -94,7 +94,7 @@ describe.skipIf(!migrationsAvailable)(
         );
       });
 
-      it('AC-DB-03: primary key tenant_id, cascading foreign key to tenants, one row per tenant', async () => {
+      it('AC-DB-03: primary key store_id (one row per STORE), cascading foreign key to tenants, a second row for the same store is refused', async () => {
         const cons = await own((pg) =>
           pg.query<{ contype: string; def: string }>(
             `select contype::text, pg_get_constraintdef(oid) as def from pg_constraint where conrelid = '${TABLE}'::regclass and contype in ('p','f')`,
@@ -112,15 +112,20 @@ describe.skipIf(!migrationsAvailable)(
         await clear();
         await evidence(
           'AC-DB-03',
-          'PK(tenant_id), FK tenants ON DELETE CASCADE, duplicate tenant row rejected (23505)',
+          'PK(store_id), FK tenants ON DELETE CASCADE, duplicate row for the same store rejected (23505)',
           { constraints: cons.rows, duplicateInsert: second },
           () => {
+            // Each store has its own Razorpay account (migration 0086): one row per store, not per tenant.
             expect(cons.rows.find((c) => c.contype === 'p')?.def).toBe(
-              'PRIMARY KEY (tenant_id)',
+              'PRIMARY KEY (store_id)',
             );
-            expect(cons.rows.find((c) => c.contype === 'f')?.def).toMatch(
-              /REFERENCES tenants\(id\) ON DELETE CASCADE/,
-            );
+            // The table also has a (tenant_id, store_id) foreign key to stores (migration 0082): the one asserted here is the tenants one.
+            expect(
+              cons.rows.find(
+                (c) =>
+                  c.contype === 'f' && /REFERENCES tenants\(id\)/.test(c.def),
+              )?.def,
+            ).toMatch(/REFERENCES tenants\(id\) ON DELETE CASCADE/);
             expect(second).toBe('23505');
           },
         );

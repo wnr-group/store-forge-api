@@ -113,7 +113,7 @@ export class PaymentsService {
                 ${encrypted.keyVersion}, now(), ${org.userId}::uuid,
                 ${webhookInsert.ciphertext}::text, ${webhookInsert.iv}::text, ${webhookInsert.authTag}::text,
                 ${webhookInsert.keyVersion}::smallint, ${webhookInsert.updatedAt}::timestamptz)
-              on conflict (tenant_id) do nothing
+              on conflict (store_id) do nothing
               returning tenant_id`),
           );
           if (inserted.length > 0) {

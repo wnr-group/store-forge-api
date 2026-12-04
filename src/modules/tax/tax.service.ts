@@ -101,7 +101,7 @@ export class TaxService {
           charges_taxable, charges_rate_bps, updated_at, updated_by)
         values (${org.tenantId}::uuid, ${dto.enabled}, ${gstin}, ${dto.legalName ?? null}, ${state}, ${dto.pricesIncludeTax},
           ${dto.defaultRateBps}, ${dto.chargesTaxable}, ${dto.chargesRateBps}, now(), ${org.userId}::uuid)
-        on conflict (tenant_id) do update set enabled = ${dto.enabled}, gstin = ${gstin}, legal_name = ${dto.legalName ?? null},
+        on conflict (store_id) do update set enabled = ${dto.enabled}, gstin = ${gstin}, legal_name = ${dto.legalName ?? null},
           state_code = ${state}, prices_include_tax = ${dto.pricesIncludeTax}, default_rate_bps = ${dto.defaultRateBps},
           charges_taxable = ${dto.chargesTaxable}, charges_rate_bps = ${dto.chargesRateBps}, updated_at = now(), updated_by = ${org.userId}::uuid`),
     );

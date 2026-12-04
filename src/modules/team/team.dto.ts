@@ -1,10 +1,12 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   ArrayUnique,
   IsArray,
   IsIn,
   IsOptional,
+  IsUUID,
   ValidateNested,
 } from 'class-validator';
 import { MODULE_LABELS } from '../../common/constants/permissions.js';
@@ -116,6 +118,18 @@ export class CreateMemberDto extends CapabilitiesField {
   @ValidateNested()
   @Type(() => PermissionsDto)
   permissions!: PermissionsDto;
+
+  @ApiPropertyOptional({
+    type: [String],
+    format: 'uuid',
+    description:
+      'The stores this member may work in. Left out, the member gets every store the organization has now; stores created later are not added automatically (assign them with PUT /stores/{storeId}/members).',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @IsUUID('all', { each: true })
+  storeIds?: string[];
 }
 
 export class UpdateMemberDto extends CapabilitiesField {

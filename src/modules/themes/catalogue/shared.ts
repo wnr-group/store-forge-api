@@ -44,8 +44,9 @@ export function headerGroup(o: HeaderOptions): PageDocument {
 }
 
 export interface FooterOptions {
-  backgroundColor: string;
-  textColor: string;
+  /** Leave both out to follow the theme colours (the storefront draws the footer in the theme's dark band). */
+  backgroundColor?: string;
+  textColor?: string;
   blurb: string;
   columns: { id: string; title: string; links: [string, string][] }[];
   payments?: boolean;
@@ -72,8 +73,8 @@ export function footerGroup(o: FooterOptions): PageDocument {
       node(
         'footer',
         {
-          backgroundColor: o.backgroundColor,
-          textColor: o.textColor,
+          ...(o.backgroundColor ? { backgroundColor: o.backgroundColor } : {}),
+          ...(o.textColor ? { textColor: o.textColor } : {}),
           copyrightText: '',
           showPaymentIcons: o.payments ?? false,
           showSocial: true,
@@ -86,8 +87,8 @@ export function footerGroup(o: FooterOptions): PageDocument {
 
 export function announcementGroup(
   message: string,
-  bg: string,
-  fg: string,
+  bg?: string,
+  fg?: string,
 ): PageDocument {
   return page('classic', [
     [
@@ -95,8 +96,8 @@ export function announcementGroup(
       node('announcement-bar', {
         text: message,
         link: '',
-        backgroundColor: bg,
-        textColor: fg,
+        ...(bg ? { backgroundColor: bg } : {}),
+        ...(fg ? { textColor: fg } : {}),
         showSocial: false,
         alignment: 'center',
       }),
@@ -165,7 +166,7 @@ export function collectionPage(
   layout: 'classic' | 'spotlight',
   columns: number,
   perPage: number,
-  accent: string,
+  accent?: string,
 ): PageDocument {
   return page(layout, [
     [
@@ -180,7 +181,7 @@ export function collectionPage(
       node('product-grid', {
         columns,
         productsPerPage: perPage,
-        accentColor: accent,
+        ...(accent ? { accentColor: accent } : {}),
       }),
     ],
   ]);

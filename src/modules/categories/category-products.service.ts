@@ -11,7 +11,7 @@ import {
   productListColumns,
   stockCondition,
 } from '../products/products.list-sql.js';
-import { getPrimaryStoreInTx } from '../store/store.service.js';
+import { getStoreInTx } from '../store/store.service.js';
 import type {
   CategoryProductItemDto,
   CategoryProductsQueryDto,
@@ -63,7 +63,7 @@ export class CategoryProductsService {
 
       let price: { min?: number; max?: number } = {};
       if (q.min_price !== undefined || q.max_price !== undefined) {
-        const store = await getPrimaryStoreInTx(tx, ctx.tenantId);
+        const store = await getStoreInTx(tx, ctx);
         if (!store)
           throw notFound(
             'This workspace does not have a store.',

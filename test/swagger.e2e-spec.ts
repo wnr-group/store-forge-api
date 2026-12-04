@@ -45,8 +45,10 @@ const PUBLIC_ROUTES = new Set([
   'GET /api/v1/public/stores/{slug}/orders/{orderNumber}',
   'POST /api/v1/public/stores/{slug}/orders/{orderNumber}/cancel',
   'GET /api/v1/public/hosts/{subdomain}',
+  'GET /api/v1/public/domains/{domain}',
   'GET /api/v1/public/storefronts/{slug}',
   'GET /api/v1/public/storefronts/{slug}/layout',
+  'GET /api/v1/public/storefronts/{slug}/theme',
   'GET /api/v1/public/storefronts/{slug}/collections',
   'GET /api/v1/public/storefronts/{slug}/collections/{collectionSlug}',
   'GET /api/v1/public/storefronts/{slug}/categories',
@@ -204,6 +206,8 @@ describe('OpenAPI coverage (e2e)', () => {
       'POST /api/v1/public/stores/{slug}/account/orders/{orderNumber}/cancel', // the shopper's session is the input
       'POST /api/v1/auth/logout', // the session is the cookie
       'POST /api/v1/auth/refresh',
+      'POST /api/v1/stores/{storeId}/restore', // acts on the store alone
+      'POST /api/v1/stores/{storeId}/domains/{domainId}/verify', // acts on the domain alone
     ]);
     const problems: string[] = [];
     for (const { key, op } of operations) {
@@ -270,6 +274,7 @@ describe('OpenAPI coverage (e2e)', () => {
         .filter((p) => /template|theme/i.test(p))
         .sort(),
     ).toEqual([
+      '/api/v1/public/storefronts/{slug}/theme',
       '/api/v1/reviews/import-template', // the review CSV header row, not a Theme Store template
       '/api/v1/store/templates',
       '/api/v1/store/templates/{id}',
@@ -279,9 +284,15 @@ describe('OpenAPI coverage (e2e)', () => {
       '/api/v1/store/templates/{id}/rollback',
       '/api/v1/store/templates/{id}/versions',
       '/api/v1/store/theme',
+      '/api/v1/store/theme/apply-preset',
+      '/api/v1/store/theme/configuration',
+      '/api/v1/store/theme/configuration/draft',
+      '/api/v1/store/theme/preview',
       '/api/v1/store/theme/publish',
       '/api/v1/themes',
       '/api/v1/themes/{slug}',
+      '/api/v1/themes/{themeId}/presets',
+      '/api/v1/themes/{themeId}/presets/{presetId}',
     ]);
   });
 

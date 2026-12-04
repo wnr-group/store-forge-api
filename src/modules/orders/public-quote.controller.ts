@@ -77,7 +77,7 @@ export class PublicQuoteController {
     const state = findIndianState(dto.address.state)!;
 
     // 1. Price the cart from the database.
-    const priced = await this.db.withCheckout(store.tenantId, async (tx) => {
+    const priced = await this.db.withCheckout(store, async (tx) => {
       const { products, variants } = await loadCatalog(
         tx,
         store.tenantId,
@@ -118,7 +118,7 @@ export class PublicQuoteController {
     }
 
     // 3. Cash-on-delivery charge and tax, by the very code the order uses.
-    return this.db.withCheckout(store.tenantId, async (tx) => {
+    return this.db.withCheckout(store, async (tx) => {
       // The same code path the order uses decides the discount, so the quote and the order agree.
       let discountMinor = 0;
       let discountCode: string | null = null;

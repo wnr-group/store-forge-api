@@ -1,5 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { Database } from './database.types.js';
+import { currentStoreScope } from './store-scope.js';
 
 /**
  * Per-request database identity for row level security.
@@ -94,10 +95,21 @@ export async function withUserContext<T>(
     // of bind parameters because, with prepared statements off (transaction-mode pooler), a statement WITH parameters
     // costs an extra network round trip to describe its parameter types - measured ~110 ms per request transaction.
     const lit = (value: string) => `'${value.replaceAll("'", "''")}'`;
+    // The organization and store the request is about (see store-scope.ts). Only well-formed ids are passed on; the database
+    // function current_store_id() decides what the signed-in user may actually reach.
+    const scoped = currentStoreScope();
+    const uuidOrEmpty = (v: string | undefined) =>
+      v && UUID.test(v) ? v.toLowerCase() : '';
+    const scope = {
+      tenantId: uuidOrEmpty(scoped?.tenantId),
+      storeId: uuidOrEmpty(scoped?.storeId),
+    };
     const setClaims: SQL = sql.raw(`select
       set_config('request.jwt.claims', ${lit(claims)}, true),
       set_config('request.jwt.claim.sub', ${lit(userId)}, true),
-      set_config('request.jwt.claim.role', 'authenticated', true)`);
+      set_config('request.jwt.claim.role', 'authenticated', true),
+      set_config('app.tenant_id', ${lit(scope.tenantId)}, true),
+      set_config('app.store_id', ${lit(scope.storeId)}, true)`);
     // Sent together (pipelined on this transaction's connection, executed in this order): saves one network round trip
     // per request. The role switch still happens strictly after the claims are set, and before any query of `fn`.
     await Promise.all([tx.execute(setClaims), tx.execute(REQUEST_ROLE_SQL)]);
@@ -165,14 +177,26 @@ async function assertCheckoutRole(tx: DbTx) {
  */
 export async function withCheckoutContext<T>(
   db: Database,
-  tenantId: string,
+  scope: string | { tenantId: string; storeId?: string },
   fn: (tx: DbTx) => Promise<T>,
 ): Promise<T> {
+  const tenantId = typeof scope === 'string' ? scope : scope.tenantId;
   if (!UUID.test(tenantId))
     throw new Error('withCheckoutContext: tenantId must be a UUID');
+  // The store this work is pinned to: the one named, else (for work a signed-in member started: refunds, shipments...) the store their
+  // request works in. Neither is trusted: the database only honours a store that belongs to the pinned tenant.
+  const requested = typeof scope === 'string' ? undefined : scope.storeId;
+  const inherited = currentStoreScope();
+  const storeId =
+    requested ??
+    (inherited && inherited.tenantId.toLowerCase() === tenantId.toLowerCase()
+      ? inherited.storeId
+      : undefined);
+  if (storeId !== undefined && !UUID.test(storeId))
+    throw new Error('withCheckoutContext: storeId must be a UUID');
   return db.transaction(async (tx) => {
     await tx.execute(
-      sql`select set_config('app.tenant_id', ${tenantId.toLowerCase()}, true), set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true)`,
+      sql`select set_config('app.tenant_id', ${tenantId.toLowerCase()}, true), set_config('app.store_id', ${storeId ? storeId.toLowerCase() : ''}, true), set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true)`,
     );
     await tx.execute(CHECKOUT_ROLE_SQL);
     if (!checkoutVerified.has(db)) {

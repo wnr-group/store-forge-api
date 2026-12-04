@@ -18,7 +18,7 @@ import {
 } from '../../database/database.service.js';
 import { REVENUE_ORDER_STATUSES } from '../../database/schema/enums.js';
 import { safeTimeZone } from '../analytics/analytics.service.js';
-import { getPrimaryStoreInTx } from '../store/store.service.js';
+import { getStoreInTx } from '../store/store.service.js';
 import type {
   CustomerHistoryDto,
   CustomerHistoryQueryDto,
@@ -167,8 +167,8 @@ export class ReportsService {
     return mapErrors(() => this.db.withUser(ctx.userId, fn));
   }
 
-  private async store(tx: DbTx, tenantId: string) {
-    const store = await getPrimaryStoreInTx(tx, tenantId);
+  private async store(tx: DbTx, ctx: OrgContext) {
+    const store = await getStoreInTx(tx, ctx);
     if (!store)
       throw notFound(
         'This workspace does not have a store.',
@@ -239,7 +239,7 @@ export class ReportsService {
 
   async sales(ctx: OrgContext, q: SalesQueryDto): Promise<SalesReportDto> {
     return this.run(ctx, async (tx) => {
-      const { tz, currency } = await this.store(tx, ctx.tenantId);
+      const { tz, currency } = await this.store(tx, ctx);
       const range = resolveDayRange(q, tz, {
         defaultDays: 30,
         maxDays: MAX_DAYS[q.interval],
@@ -279,7 +279,7 @@ export class ReportsService {
     q: ProductReportQueryDto,
   ): Promise<Paginated<ProductPerformanceDto>> {
     return this.run(ctx, async (tx) => {
-      const { tz } = await this.store(tx, ctx.tenantId);
+      const { tz } = await this.store(tx, ctx);
       const range = resolveDayRange(q, tz);
       const dir = q.sortOrder === 'asc' ? sql`asc` : sql`desc`;
       const key =
@@ -340,7 +340,7 @@ export class ReportsService {
     q: CustomerReportQueryDto,
   ): Promise<CustomerSummaryDto> {
     return this.run(ctx, async (tx) => {
-      const { tz } = await this.store(tx, ctx.tenantId);
+      const { tz } = await this.store(tx, ctx);
       const range = resolveDayRange(q, tz);
       const inRange = withinRange(sql`o.placed_at`, range, tz);
       const before = sql`o.placed_at < (${range.from}::date)::timestamp at time zone ${tz}`;
@@ -404,7 +404,7 @@ export class ReportsService {
     q: TopCustomerQueryDto,
   ): Promise<Paginated<TopCustomerDto>> {
     return this.run(ctx, async (tx) => {
-      const { tz } = await this.store(tx, ctx.tenantId);
+      const { tz } = await this.store(tx, ctx);
       const range = resolveDayRange(q, tz);
       const dir = q.sortOrder === 'asc' ? sql`asc` : sql`desc`;
       const key = q.sortBy === 'orders' ? sql`orders` : sql`revenue`;

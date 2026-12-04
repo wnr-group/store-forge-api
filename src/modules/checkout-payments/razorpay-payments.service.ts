@@ -70,7 +70,7 @@ export class RazorpayPaymentsService {
   ): Promise<RazorpaySessionDto> {
     const store = await this.checkout.resolveStore(slug);
     const { order, account, existing, customer } = await this.db.withCheckout(
-      store.tenantId,
+      store,
       async (tx) => {
         const order = await this.checkout.findByToken(
           tx,
@@ -154,7 +154,7 @@ export class RazorpayPaymentsService {
         },
       );
     try {
-      await this.db.withCheckout(store.tenantId, (tx) =>
+      await this.db.withCheckout(store, (tx) =>
         tx.execute(sql`
           insert into public.payment_transactions (tenant_id, order_id, provider, status, amount_minor, currency, razorpay_order_id, attempts)
           values (${store.tenantId}::uuid, ${order.id}::uuid, 'razorpay', 'created', ${Number(order.total_minor)}, ${order.currency}, ${created.id}, 1)`),
@@ -162,7 +162,7 @@ export class RazorpayPaymentsService {
     } catch (error) {
       // A concurrent call created its Razorpay order first: use that one. Ours stays unpaid at Razorpay and is harmless.
       if (sqlstate(error) !== '23505') throw error;
-      const winner = await this.db.withCheckout(store.tenantId, (tx) =>
+      const winner = await this.db.withCheckout(store, (tx) =>
         this.transactionOf(tx, store.tenantId, order.id, false),
       );
       if (!winner) throw error;
@@ -250,7 +250,7 @@ export class RazorpayPaymentsService {
       );
 
     // 3. Money is confirmed: apply it in one transaction.
-    await this.db.withCheckout(store.tenantId, (tx) =>
+    await this.db.withCheckout(store, (tx) =>
       settleCapturedPayment(tx, store.tenantId, row.id, payment).catch(
         (error) => {
           if (sqlstate(error) === '23505')

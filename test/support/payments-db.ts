@@ -88,7 +88,7 @@ export function usePaymentsDb() {
     await own((pg) =>
       pg.query(
         `insert into ${TABLE} (tenant_id, key_id, secret_ciphertext, iv, auth_tag, key_version, updated_by)
-         values ($1,$2,$3,$4,$5,$6,$7) on conflict (tenant_id) do update set key_id = excluded.key_id`,
+         values ($1,$2,$3,$4,$5,$6,$7) on conflict (store_id) do update set key_id = excluded.key_id`,
         [tenantId, id, e.ciphertext, e.iv, e.authTag, e.keyVersion, updatedBy],
       ),
     );
@@ -109,7 +109,7 @@ export function usePaymentsDb() {
         insert into public.tenant_razorpay_config
           (tenant_id, key_id, secret_ciphertext, iv, auth_tag, key_version, updated_at, updated_by)
         values (${tenantId}::uuid, ${id}, ${e.ciphertext}, ${e.iv}, ${e.authTag}, ${e.keyVersion}, now(), ${userId}::uuid)
-        on conflict (tenant_id) do update set
+        on conflict (store_id) do update set
           key_id = ${id}, secret_ciphertext = ${e.ciphertext}, iv = ${e.iv}, auth_tag = ${e.authTag},
           key_version = ${e.keyVersion}, updated_at = now(), updated_by = ${userId}::uuid`),
     );

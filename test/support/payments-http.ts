@@ -187,12 +187,17 @@ export function usePaymentsHttp(): PaymentsHttp {
   };
   h.client = (userId, org, ip) => as(h.t, userId, org, { ip: ip ?? freshIp() });
   h.raw = async (method, userId, headers = {}, body) => {
-    const { signToken } = await import('./app.js');
+    const { signToken, defaultStoreFor } = await import('./app.js');
     const token = userId ? await signToken(userId) : null;
+    // Like the dashboard, name the store (unless the test sets its own headers for it).
+    const store = userId
+      ? await defaultStoreFor(h.t, userId, headers['X-Organization-Id'])
+      : undefined;
     const r = request(h.t.app.getHttpServer())
       [method]('/api/v1/payments/razorpay')
       .set({
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(store ? { 'X-Store-Id': store } : {}),
         'X-Forwarded-For': freshIp(),
         ...headers,
       });

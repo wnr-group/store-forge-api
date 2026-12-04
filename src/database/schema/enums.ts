@@ -47,7 +47,12 @@ export type MembershipStatus = (typeof MEMBERSHIP_STATUSES)[number];
 export const TENANT_STATUSES = ['active', 'suspended'] as const;
 export type TenantStatus = (typeof TENANT_STATUSES)[number];
 
-export const STORE_STATUSES = ['active', 'inactive', 'suspended'] as const;
+export const STORE_STATUSES = [
+  'active',
+  'inactive',
+  'suspended',
+  'archived',
+] as const;
 export type StoreStatus = (typeof STORE_STATUSES)[number];
 
 /** Shared by tenants.slug and stores.slug (also enforced by is_valid_store_slug()). */

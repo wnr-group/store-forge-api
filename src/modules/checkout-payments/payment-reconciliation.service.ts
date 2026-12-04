@@ -5,6 +5,7 @@ import {
   rowsOf,
   type DbTx,
 } from '../../database/database.service.js';
+import { runWithStoreScope } from '../../database/store-scope.js';
 import { NO_TENANT } from '../orders/checkout.service.js';
 import { RazorpayClient, RazorpayError } from '../payments/razorpay.client.js';
 import {
@@ -40,13 +41,15 @@ export class PaymentReconciliationService {
 
   async reconcile(budgetMs = 20_000): Promise<ReconciliationResult> {
     const deadline = Date.now() + budgetMs;
-    const tenants = await this.db.withCheckout(NO_TENANT, async (tx) =>
-      rowsOf<{ t: string }>(
+    // One STORE at a time: its Razorpay account is its own.
+    const stores = await this.db.withCheckout(NO_TENANT, async (tx) =>
+      rowsOf<{ tenant_id: string; store_id: string }>(
         await tx.execute(
-          sql`select public.tenants_needing_payment_reconciliation(50) as t`,
+          sql`select tenant_id, store_id from public.stores_needing_payment_reconciliation(50)`,
         ),
-      ).map((r) => r.t),
+      ),
     );
+    const tenants = [...new Set(stores.map((s) => s.tenant_id))];
     const result: ReconciliationResult = {
       tenants: tenants.length,
       paymentsSettled: 0,
@@ -54,13 +57,15 @@ export class PaymentReconciliationService {
       failedTenants: 0,
       stoppedEarly: false,
     };
-    for (const tenantId of tenants) {
+    for (const { tenant_id: tenantId, store_id: storeId } of stores) {
       if (Date.now() > deadline) {
         result.stoppedEarly = true;
         break;
       }
       try {
-        const done = await this.reconcileTenant(tenantId, deadline);
+        const done = await runWithStoreScope({ tenantId, storeId }, () =>
+          this.reconcileTenant(tenantId, deadline),
+        );
         result.paymentsSettled += done.paymentsSettled;
         result.refundsChecked += done.refundsChecked;
       } catch (error) {

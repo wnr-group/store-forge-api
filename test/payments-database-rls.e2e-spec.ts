@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
+import { runWithStoreScope } from '../src/database/store-scope.js';
 import { rowsOf } from '../src/database/database.service.js';
 import { encryptSecret } from '../src/modules/payments/credentials-crypto.js';
 import {
@@ -210,8 +211,11 @@ describe.skipIf(!migrationsAvailable)(
         await seedRow(w.tenantA, w.alice);
         const visible = (await selectAs(w.superAdmin, 'tenant_id', w.tenantA))
           .length;
+        // The store is named (as every request does) so the denial below is the row level policy's, not the missing store's.
         const insert = await outcome(
-          upsertAs(w.superAdmin, w.tenantA, keyId()),
+          runWithStoreScope({ tenantId: w.tenantA, storeId: w.storeA }, () =>
+            upsertAs(w.superAdmin, w.tenantA, keyId()),
+          ),
         );
         await clear();
         await evidence(
@@ -272,6 +276,11 @@ describe.skipIf(!migrationsAvailable)(
               await pg.query(
                 "select set_config('request.jwt.claim.sub', $1, true)",
                 [w.alice],
+              );
+              // the request names its store, as every request does: the denial under test is the policy's
+              await pg.query(
+                "select set_config('app.tenant_id', $1, true), set_config('app.store_id', $2, true)",
+                [w.tenantA, w.storeA],
               );
               const su = await pg.query<{ s: string }>(
                 'select session_user as s',

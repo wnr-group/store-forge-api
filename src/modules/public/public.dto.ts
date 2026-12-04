@@ -60,6 +60,13 @@ export class StorefrontDto {
 export class PublicHostDto {
   @ApiProperty({ example: 'urban-nest' }) slug!: string;
   @ApiProperty({ example: 'zqkod2' }) publicId!: string;
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 'www.electronics.com',
+    description:
+      'Only on the generated address: the custom domain to send visitors to. Set only when the store turned the redirect on AND its primary domain is verified and live; otherwise null and the generated address keeps serving the store.',
+  })
+  redirectDomain?: string | null;
 }
 
 export class PublicLayoutDto {

@@ -196,7 +196,36 @@ export class PublicService {
         )[0],
     );
     if (!row) throw notFound('Store not found.', 'STORE_NOT_FOUND');
-    return { slug: row.slug, publicId: row.public_id };
+    const redirect = await this.db.withPublic(
+      async (tx) =>
+        rowsOf<{ d: string | null }>(
+          await tx.execute(
+            sql`select public.get_public_store_redirect_domain(${subdomain}) as d`,
+          ),
+        )[0]?.d ?? null,
+    );
+    return {
+      slug: row.slug,
+      publicId: row.public_id,
+      redirectDomain: redirect,
+    };
+  }
+
+  /**
+   * Which store a CUSTOM domain names. Only a verified domain of an active store resolves; an unknown, unverified, archived
+   * or suspended one is "not found" in every case. The domain is only a hint for which storefront to show; it grants nothing.
+   */
+  async domainHost(domain: string): Promise<PublicHostDto> {
+    const row = await this.db.withPublic(
+      async (tx) =>
+        rowsOf<{ slug: string; public_id: string }>(
+          await tx.execute(
+            sql`select * from public.get_public_store_by_domain(${domain})`,
+          ),
+        )[0],
+    );
+    if (!row) throw notFound('Store not found.', 'STORE_NOT_FOUND');
+    return { slug: row.slug, publicId: row.public_id, redirectDomain: null };
   }
 
   /** Unknown, inactive and suspended stores look identical: not found. */

@@ -9,6 +9,7 @@ import {
   IsUrl,
   Matches,
   Max,
+  MaxLength,
   Min,
   MinLength,
   validateSync,
@@ -59,6 +60,24 @@ export class EnvironmentVariables {
   @Transform(toBoolean)
   @IsBoolean()
   SWAGGER_ENABLED?: boolean;
+
+  // --- Custom domains --------------------------------------------------------------------------
+  /** The platform's own domain (the frontend's NEXT_PUBLIC_ROOT_DOMAIN). Customers cannot attach it or its subdomains as a custom domain. */
+  @IsOptional()
+  @Transform(emptyToUndefined)
+  @IsString()
+  @MaxLength(253)
+  PLATFORM_ROOT_DOMAIN?: string;
+
+  /** Where an apex custom domain's A record must point (Vercel's documented value). Only used to tell the owner whether DNS is set up. */
+  @IsString()
+  @IsNotEmpty()
+  CUSTOM_DOMAIN_A_RECORD: string = '76.76.21.21';
+
+  /** Where a subdomain's CNAME must point (Vercel's documented value). */
+  @IsString()
+  @IsNotEmpty()
+  CUSTOM_DOMAIN_CNAME: string = 'cname.vercel-dns.com';
 
   // --- Supabase Auth ---------------------------------------------------------------------------
   @IsUrl({ require_tld: false, protocols: ['http', 'https'] })

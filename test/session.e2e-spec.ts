@@ -384,7 +384,10 @@ describe.skipIf(!migrationsAvailable)(
           await login('alice@example.test', PASSWORDS.alice).expect(200),
         );
         const api = (path: string) =>
-          request(http()).get(`/api/v1${path}`).set('Cookie', jar.header());
+          request(http())
+            .get(`/api/v1${path}`)
+            .set('Cookie', jar.header())
+            .set('X-Store-Id', w.storeA);
 
         const me = (await api('/auth/me').expect(200)).body.data;
         expect(me).toMatchObject({ id: w.alice, fullName: 'Alice Owner' });
@@ -435,6 +438,7 @@ describe.skipIf(!migrationsAvailable)(
         await request(http())
           .get('/api/v1/products')
           .set('Cookie', jar.header())
+          .set('X-Store-Id', w.storeA)
           .expect(200);
         await request(http())
           .get('/api/v1/team/members')
@@ -646,7 +650,8 @@ describe.skipIf(!migrationsAvailable)(
         const post = (origin?: string) => {
           const r = request(http())
             .post('/api/v1/categories')
-            .set('Cookie', jar.header());
+            .set('Cookie', jar.header())
+            .set('X-Store-Id', w.storeA);
           return (origin ? r.set('Origin', origin) : r).send({
             name: `Cat ${Math.random()}`,
           });
@@ -662,6 +667,7 @@ describe.skipIf(!migrationsAvailable)(
         await request(http())
           .get('/api/v1/categories')
           .set('Cookie', jar.header())
+          .set('X-Store-Id', w.storeA)
           .set('Origin', 'http://evil.test')
           .expect(200);
         // A Bearer token is never attached by a browser on its own, so it needs no origin.
@@ -669,6 +675,7 @@ describe.skipIf(!migrationsAvailable)(
         await request(http())
           .post('/api/v1/categories')
           .set('Authorization', `Bearer ${bearer}`)
+          .set('X-Store-Id', w.storeA)
           .send({ name: 'Bearer cat' })
           .expect(201);
       });
