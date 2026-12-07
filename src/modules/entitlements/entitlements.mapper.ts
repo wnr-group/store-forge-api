@@ -9,11 +9,13 @@ import type { Entitlements, LimitReport } from './entitlements.service.js';
 export function toEntitlementsDto(
   e: Entitlements,
   limits: LimitReport[],
+  isFree = false,
 ): EntitlementsDto {
   return {
     planCode: e.planCode,
     planName: e.planName,
     isUnrestricted: e.isUnrestricted,
+    isFree,
     subscriptionStatus: e.subscriptionStatus,
     entitled: e.entitled,
     trialEndsAt: e.trialEndsAt,

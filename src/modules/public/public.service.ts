@@ -413,38 +413,6 @@ export class PublicService {
     return parsed;
   }
 
-  /** Titles and addresses of the published content pages, for menus. */
-  async pages(slug: string): Promise<Record<string, unknown>[]> {
-    const raw = await this.db.withPublic(
-      async (tx) =>
-        rowsOf<{ g: unknown }>(
-          await tx.execute(sql`select public.get_public_pages(${slug}) as g`),
-        )[0]?.g,
-    );
-    if (raw === null || raw === undefined)
-      throw notFound('Store not found.', 'STORE_NOT_FOUND');
-    const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-    return Array.isArray(parsed) ? parsed : [];
-  }
-
-  /** One published content page. Drafts, unknown pages and unavailable stores are all "not found". */
-  async page(slug: string, pageSlug: string): Promise<Record<string, unknown>> {
-    const raw = await this.db.withPublic(
-      async (tx) =>
-        rowsOf<{ g: unknown }>(
-          await tx.execute(
-            sql`select public.get_public_page(${slug}, ${pageSlug}) as g`,
-          ),
-        )[0]?.g,
-    );
-    if (raw === null || raw === undefined)
-      throw notFound('Page not found.', 'PAGE_NOT_FOUND');
-    return (typeof raw === 'string' ? JSON.parse(raw) : raw) as Record<
-      string,
-      unknown
-    >;
-  }
-
   /** Published reviews for a product with mandatory disclosure wording. */
   async reviews(slug: string, productSlug: string, limit = 20, offset = 0) {
     const raw = await this.db.withPublic(

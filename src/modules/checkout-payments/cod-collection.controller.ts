@@ -11,6 +11,7 @@ import { ApiEndpoint } from '../../common/decorators/api-endpoint.decorator.js';
 import {
   CurrentOrg,
   OrgScoped,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
@@ -21,6 +22,7 @@ import { CodCollectionService } from './cod-collection.service.js';
 @ApiTags('orders')
 @Controller('orders')
 @OrgScoped()
+@RequireFeature('order_management')
 export class CodCollectionController {
   constructor(
     private readonly collection: CodCollectionService,

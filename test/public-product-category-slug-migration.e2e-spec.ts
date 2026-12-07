@@ -10,12 +10,12 @@ import {
 import { seedWorld, type World } from './support/world.js';
 
 /**
- * Migration 0089 adds `category_slug` to get_public_product IN PLACE, for a database that never ran 0078 (the hosted one). It must add
+ * Migration 0092 adds `category_slug` to get_public_product IN PLACE, for a database that never ran 0078 (the hosted one). It must add
  * exactly two insertions, keep `part_number`, every field and each tenant/store filter pair, keep the owner, privileges and security
  * attributes, change nothing when the key is already there, and refuse a function it cannot patch safely. The in-memory PGlite database
  * is migrated with the whole journal, rebuilt into the OLD hosted shape (no slug, with part_number), and the migration file is run on it.
  */
-const FILE = resolve(MIGRATIONS_DIR, '0089_public_product_category_slug.sql');
+const FILE = resolve(MIGRATIONS_DIR, '0092_public_product_category_slug.sql');
 const FN = 'public.get_public_product(text, text)';
 const TENANT = 'tenant_id = v_store.tenant_id';
 const STORE = 'store_id = v_store.id';
@@ -33,7 +33,7 @@ const statements = readFileSync(FILE, 'utf8')
 const count = (text: string, part: string) => text.split(part).length - 1;
 
 describe.skipIf(!migrationsAvailable)(
-  'public product category_slug: migration 0089 (e2e)',
+  'public product category_slug: migration 0092 (e2e)',
   () => {
     let db: TestDb;
     let w: World;
@@ -426,12 +426,12 @@ describe.skipIf(!migrationsAvailable)(
     });
 
     describe('the journal', () => {
-      it('lists 0089 after every earlier entry, with a newer timestamp', () => {
+      it('lists 0092 after every earlier entry, with a newer timestamp', () => {
         const journal = JSON.parse(
           readFileSync(resolve(MIGRATIONS_DIR, 'meta/_journal.json'), 'utf8'),
         ) as { entries: { idx: number; when: number; tag: string }[] };
         const i = journal.entries.findIndex(
-          (e) => e.tag === '0089_public_product_category_slug',
+          (e) => e.tag === '0092_public_product_category_slug',
         );
         expect(i).toBe(journal.entries.length - 1);
         expect(journal.entries[i].idx).toBe(i);

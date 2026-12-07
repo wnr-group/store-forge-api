@@ -19,6 +19,20 @@ import {
 import { maison } from './maison.js';
 import { marketplace } from './marketplace.js';
 import { stride } from './stride.js';
+import {
+  atelierAboutPage,
+  atelierContactPage,
+  freshlyAboutPage,
+  freshlyContactPage,
+  havenAboutPage,
+  havenContactPage,
+  lumiereAboutPage,
+  lumiereContactPage,
+  plainAboutPage,
+  plainContactPage,
+  voltageAboutPage,
+  voltageContactPage,
+} from './theme-pages.js';
 
 const testimonial = (
   id: string,
@@ -43,7 +57,7 @@ export const fashion: ThemeDefinition = {
   description:
     'Editorial fashion theme with a full-bleed campaign hero, serif headlines, square corners and a brand story.',
   industry: 'fashion',
-  version: 2,
+  version: 3,
   previewImage: '/themes/atelier/preview.svg',
   documents: {
     theme_settings: themeSettings({
@@ -67,6 +81,11 @@ export const fashion: ThemeDefinition = {
       layout: { pageWidth: 1440, gridGap: 20 },
       buttons: { radius: 0 },
       social,
+      // Designed About and Contact pages, shown at /about and /contact (the header and footer link to them).
+      pages: {
+        about: { ...atelierAboutPage() },
+        contact: { ...atelierContactPage() },
+      },
     }),
     index: page('spotlight', [
       [
@@ -218,7 +237,7 @@ export const electronics: ThemeDefinition = {
   description:
     'Technology-focused theme: product hero, spec highlights, best sellers, promo banners and a brand strip.',
   industry: 'electronics',
-  version: 2,
+  version: 3,
   previewImage: '/themes/voltage/preview.svg',
   documents: {
     theme_settings: themeSettings({
@@ -242,6 +261,11 @@ export const electronics: ThemeDefinition = {
       layout: { pageWidth: 1360, gridGap: 24 },
       buttons: { radius: 8 },
       social,
+      // Designed About and Contact pages, shown at /about and /contact (the header and footer link to them).
+      pages: {
+        about: { ...voltageAboutPage() },
+        contact: { ...voltageContactPage() },
+      },
     }),
     index: page('classic', [
       [
@@ -398,7 +422,7 @@ export const beauty: ThemeDefinition = {
   description:
     'Premium beauty theme with soft tones, rounded buttons, category tiles, a ritual story and reviews.',
   industry: 'beauty',
-  version: 2,
+  version: 3,
   previewImage: '/themes/lumiere/preview.svg',
   documents: {
     theme_settings: themeSettings({
@@ -422,6 +446,11 @@ export const beauty: ThemeDefinition = {
       layout: { pageWidth: 1280, gridGap: 28 },
       buttons: { radius: 50 },
       social,
+      // Designed About and Contact pages, shown at /about and /contact (the header and footer link to them).
+      pages: {
+        about: { ...lumiereAboutPage() },
+        contact: { ...lumiereContactPage() },
+      },
     }),
     index: page('spotlight', [
       [
@@ -573,7 +602,7 @@ export const furniture: ThemeDefinition = {
   description:
     'Lifestyle furniture theme with a large room banner, shop-by-room tiles and alternating editorial blocks.',
   industry: 'home',
-  version: 3,
+  version: 4,
   previewImage: '/themes/haven/preview.svg',
   documents: {
     theme_settings: themeSettings({
@@ -597,6 +626,11 @@ export const furniture: ThemeDefinition = {
       layout: { pageWidth: 1360, gridGap: 32 },
       buttons: { radius: 4 },
       social,
+      // Designed About and Contact pages, shown at /about and /contact (the header and footer link to them).
+      pages: {
+        about: { ...havenAboutPage() },
+        contact: { ...havenContactPage() },
+      },
     }),
     index: page('classic', [
       [
@@ -801,7 +835,7 @@ export const grocery: ThemeDefinition = {
   description:
     'Fast-scanning grocery theme: many category tiles, offers up front, dense product grids and delivery promises.',
   industry: 'grocery',
-  version: 2,
+  version: 3,
   previewImage: '/themes/freshly/preview.svg',
   documents: {
     theme_settings: themeSettings({
@@ -825,6 +859,11 @@ export const grocery: ThemeDefinition = {
       layout: { pageWidth: 1280, gridGap: 16 },
       buttons: { radius: 12 },
       social,
+      // Designed About and Contact pages, shown at /about and /contact (the header and footer link to them).
+      pages: {
+        about: { ...freshlyAboutPage() },
+        contact: { ...freshlyContactPage() },
+      },
     }),
     index: page('classic', [
       [
@@ -949,7 +988,7 @@ export const minimal: ThemeDefinition = {
   description:
     'A quiet, flexible store: a short intro, a clean product grid and room for your own sections.',
   industry: 'general',
-  version: 1,
+  version: 2,
   previewImage: '/themes/plain/preview.svg',
   documents: {
     theme_settings: themeSettings({
@@ -973,6 +1012,11 @@ export const minimal: ThemeDefinition = {
       layout: { pageWidth: 1200, gridGap: 24 },
       buttons: { radius: 6 },
       social,
+      // Designed About and Contact pages, shown at /about and /contact (the header and footer link to them).
+      pages: {
+        about: { ...plainAboutPage() },
+        contact: { ...plainContactPage() },
+      },
     }),
     index: page('classic', [
       [

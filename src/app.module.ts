@@ -46,7 +46,6 @@ import { CheckoutPaymentsModule } from './modules/checkout-payments/checkout-pay
 import { IntegrationsModule } from './modules/integrations/integrations.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { MarketingModule } from './modules/marketing/marketing.module.js';
-import { PagesModule } from './modules/pages/pages.module.js';
 import { ThemesModule } from './modules/themes/themes.module.js';
 import { BillingModule } from './modules/billing/billing.module.js';
 import { SignupModule } from './modules/signup/signup.module.js';
@@ -106,7 +105,6 @@ import { UsersModule } from './modules/users/users.module.js';
     IntegrationsModule,
     ThemesModule,
     StudioModule,
-    PagesModule,
     PublicModule,
     PlatformAdminModule,
     BillingModule,

@@ -13,6 +13,7 @@ import { ApiEndpoint } from '../../common/decorators/api-endpoint.decorator.js';
 import {
   CurrentOrg,
   OrgScoped,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
@@ -28,6 +29,7 @@ import { ProductCategoriesService } from './product-categories.service.js';
 @ApiTags('products')
 @Controller('products')
 @OrgScoped()
+@RequireFeature('catalog_management')
 export class ProductCategoriesController {
   constructor(private readonly assignments: ProductCategoriesService) {}
 

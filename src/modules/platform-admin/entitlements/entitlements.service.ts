@@ -94,7 +94,8 @@ export class PlatformEntitlementsService {
         .from(tenantLimitOverrides)
         .where(eq(tenantLimitOverrides.tenantId, tenantId)),
     ]);
-    return Object.assign(toEntitlementsDto(entitlements, limits), {
+    const isFree = await this.entitlements.planIsFree(tx, tenantId);
+    return Object.assign(toEntitlementsDto(entitlements, limits, isFree), {
       featureOverrides: features
         .map((o) => ({
           key: o.featureKey,

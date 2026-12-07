@@ -12,8 +12,6 @@ import {
   PublicCollectionDto,
   PublicHostDto,
   PublicLayoutDto,
-  PublicPageDto,
-  PublicPageLinkDto,
   PublicPlanDto,
   PublicResourceDto,
   StorefrontDto,
@@ -241,40 +239,6 @@ export class PublicController {
     return this.publicService.category(
       slug.toLowerCase(),
       categorySlug.toLowerCase().slice(0, 200),
-    );
-  }
-
-  @Get('storefronts/:slug/pages')
-  @ApiParam({ name: 'slug', example: 'acme-store' })
-  @ApiEndpoint({
-    summary: 'List the content pages of a public store',
-    description:
-      'Get the title and address of every published content page (About, Contact...). Anyone can call it without signing in. Unknown, inactive or suspended stores give a 404.',
-    auth: 'public',
-    response: [PublicPageLinkDto],
-    message: 'Pages retrieved successfully',
-    errors: [404],
-  })
-  pages(@Param('slug') slug: string) {
-    return this.publicService.pages(slug.toLowerCase());
-  }
-
-  @Get('storefronts/:slug/pages/:pageSlug')
-  @ApiParam({ name: 'slug', example: 'acme-store' })
-  @ApiParam({ name: 'pageSlug', example: 'about' })
-  @ApiEndpoint({
-    summary: 'View one content page of a public store',
-    description:
-      'Get a published content page. Drafts are never returned. Anyone can call it without signing in. Unknown stores, unknown or unpublished pages and inactive or suspended stores all give a 404.',
-    auth: 'public',
-    response: PublicPageDto,
-    message: 'Page retrieved successfully',
-    errors: [404],
-  })
-  page(@Param('slug') slug: string, @Param('pageSlug') pageSlug: string) {
-    return this.publicService.page(
-      slug.toLowerCase(),
-      pageSlug.toLowerCase().slice(0, 100),
     );
   }
 

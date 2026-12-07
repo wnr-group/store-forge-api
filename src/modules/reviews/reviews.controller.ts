@@ -14,6 +14,7 @@ import { ApiEndpoint } from '../../common/decorators/api-endpoint.decorator.js';
 import {
   CurrentOrg,
   OrgScoped,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
@@ -30,6 +31,7 @@ import { ReviewsService } from './reviews.service.js';
 @ApiTags('reviews')
 @Controller('reviews')
 @OrgScoped()
+@RequireFeature('catalog_management')
 export class ReviewsController {
   constructor(private readonly reviewsService: ReviewsService) {}
 

@@ -4,6 +4,7 @@ import { ApiEndpoint } from '../../common/decorators/api-endpoint.decorator.js';
 import {
   CurrentOrg,
   OrgScoped,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
@@ -13,6 +14,7 @@ import { AnalyticsService } from './analytics.service.js';
 @ApiTags('analytics')
 @Controller('analytics')
 @OrgScoped()
+@RequireFeature('order_management')
 export class AnalyticsController {
   constructor(private readonly analytics: AnalyticsService) {}
 

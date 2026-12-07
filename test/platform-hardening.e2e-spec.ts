@@ -432,6 +432,8 @@ describe.skipIf(!migrationsAvailable)(
               name: 'Tiny',
               monthlyPrice: '0',
               yearlyPrice: '0',
+              // A paid-style plan that predates the store features became plan features had them all switched on (migration 0091).
+              features: { catalog_management: true },
               limits: { products: { hard: 3 } },
             })
             .expect(201)

@@ -13,6 +13,7 @@ import { ApiEndpoint } from '../../common/decorators/api-endpoint.decorator.js';
 import {
   CurrentOrg,
   OrgScoped,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
@@ -30,6 +31,7 @@ const WRITE_LIMIT = { default: { limit: 30, ttl: 60_000 } };
 @ApiTags('orders')
 @Controller('orders')
 @OrgScoped()
+@RequireFeature('order_management')
 export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
 
