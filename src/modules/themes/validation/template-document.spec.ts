@@ -48,9 +48,9 @@ describe('validateTemplateDocument', () => {
     };
     const doc = (settings: Record<string, unknown>) =>
       page({ head: node('header', settings) });
-    expect(
-      validateTemplateDocument(doc(logo), ctx('group_header')),
-    ).toEqual([]);
+    expect(validateTemplateDocument(doc(logo), ctx('group_header'))).toEqual(
+      [],
+    );
     // Any text under a key containing "color" must be a hex colour, so a setting holding a mode must not be named like that.
     expect(
       validateTemplateDocument(

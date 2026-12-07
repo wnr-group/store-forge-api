@@ -30,7 +30,6 @@ import { PresetsService } from './presets.service.js';
 @ApiTags('themes')
 @Controller('themes/:themeId/presets')
 @OrgScoped()
-@RequireFeature('storefront_design')
 export class ThemePresetsController {
   constructor(private readonly presets: PresetsService) {}
 

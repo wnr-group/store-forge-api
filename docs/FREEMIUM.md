@@ -20,7 +20,7 @@ Nothing new was invented for it. It is the existing plan, entitlement and billin
 |---|---|
 | `catalog_management` | Products, categories, collections, inventory, reviews, recommendations; product, collection and category picture uploads |
 | `order_management` | Orders, customers, shipments, shipping zones and methods, taxes, payment ledger, cash on delivery, the sales analytics overview |
-| `storefront_design` | Themes and presets, the theme editor (templates, product settings, version history), studio, navigation |
+| `storefront_design` | Applying and publishing a theme (browsing the theme store, previewing a theme and its presets stays free), the theme editor (templates, product settings, version history), studio, navigation |
 
 Everything else keeps its own check: marketing (`discount_codes`, `marketing_campaigns`, `abandoned_cart_recovery`), `advanced_reports`,
 `multiple_staff`, `shipping_integrations`, `online_payments`, and the integration providers.

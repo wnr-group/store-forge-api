@@ -25,7 +25,6 @@ import { ThemesService } from './themes.service.js';
 @ApiTags('themes')
 @Controller('themes')
 @OrgScoped()
-@RequireFeature('storefront_design')
 export class ThemesController {
   constructor(private readonly themes: ThemesService) {}
 
@@ -66,7 +65,6 @@ export class ThemesController {
 @ApiTags('themes')
 @Controller('store/theme')
 @OrgScoped()
-@RequireFeature('storefront_design')
 export class StoreThemeController {
   constructor(
     private readonly themes: ThemesService,
@@ -89,6 +87,7 @@ export class StoreThemeController {
   }
 
   @Post()
+  @RequireFeature('storefront_design')
   @RequirePermission('design:edit')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiEndpoint({
@@ -107,6 +106,7 @@ export class StoreThemeController {
   }
 
   @Post('publish')
+  @RequireFeature('storefront_design')
   @RequirePermission('design:publish')
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ApiEndpoint({
