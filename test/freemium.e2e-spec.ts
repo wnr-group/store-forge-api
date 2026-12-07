@@ -324,9 +324,7 @@ describe.skipIf(!migrationsAvailable)(
         ['/payments/transactions', 'order_management'],
         ['/analytics', 'order_management'],
         ['/shipments', 'order_management'],
-        ['/themes', 'storefront_design'],
         ['/store/templates', 'storefront_design'],
-        ['/store/theme', 'storefront_design'],
         ['/store/theme/releases', 'storefront_design'],
         ['/store/product-presentations', 'storefront_design'],
         ['/marketing/discounts', 'discount_codes'],
@@ -343,6 +341,12 @@ describe.skipIf(!migrationsAvailable)(
         },
       );
 
+      it('lets the Free plan browse the theme store and the current theme, which are read only', async () => {
+        const { client } = await newFreeStore();
+        await client.get('/themes').expect(200);
+        await client.get('/store/theme').expect(200);
+      });
+
       it('refuses to create things as well as to list them', async () => {
         const { client } = await newFreeStore();
         for (const [path, body] of [
@@ -350,6 +354,7 @@ describe.skipIf(!migrationsAvailable)(
           ['/categories', { name: 'Hats' }],
           ['/customers', { fullName: 'A B', email: 'ab@example.test' }],
           ['/store/theme', { themeSlug: 'plain' }],
+          ['/store/theme/publish', {}],
         ] as const) {
           const res = await client.post(path, body).expect(403);
           expect(res.body.error.code, path).toBe('FEATURE_NOT_AVAILABLE');
