@@ -136,7 +136,7 @@ describe('store isolation: schema (migration 0082)', () => {
         from information_schema.columns c
         where c.table_schema = 'public' and c.column_name = 'store_id'
           and c.table_name not in ('store_domains', 'store_members', 'templates', 'template_versions', 'template_assignments',
-            'store_pages', 'store_themes', 'store_template_settings', 'store_studio_settings', 'store_studio_rollout',
+            'store_themes', 'store_template_settings', 'store_studio_settings', 'store_studio_rollout',
             'store_studio_rollout_events', 'studio_publishes', 'media_assets', 'reusable_sections', 'product_presentations',
             'product_recommendations', 'product_reviews', 'review_imports', 'attestations', 'change_ledger',
             'draft_discard_audit', 'draft_review_requests', 'web_vitals_daily', 'store_navigation')

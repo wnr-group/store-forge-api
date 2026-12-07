@@ -194,9 +194,6 @@ describe.skipIf(!migrationsAvailable)(
             `insert into shipping_zones (tenant_id, store_id, name) values ($1, $2, '${m} Zone')`,
           );
           await q(
-            `insert into store_pages (tenant_id, store_id, title, slug) values ($1, $2, '${m} Page', 'page-${key}')`,
-          );
-          await q(
             `insert into orders (tenant_id, store_id, order_number, currency, subtotal_minor, total_minor) values ($1, $2, 1, 'INR', 100, 100)`,
           );
         }
@@ -208,7 +205,6 @@ describe.skipIf(!migrationsAvailable)(
           'discount_codes',
           'promotional_campaigns',
           'shipping_zones',
-          'store_pages',
           'orders',
         ];
         for (const [key, , store] of stores)
