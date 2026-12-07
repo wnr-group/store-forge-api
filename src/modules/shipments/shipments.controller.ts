@@ -18,6 +18,7 @@ import {
   CurrentOrg,
   OrgScoped,
   RequireExplicitOrganization,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
@@ -41,6 +42,7 @@ const CARRIER_CALL = { default: { limit: 20, ttl: 60_000 } };
 @OrgScoped()
 // Booking and tracking act with one organization's own carrier account, so the organization is always named, never guessed.
 @RequireExplicitOrganization()
+@RequireFeature('order_management')
 export class ShipmentsController {
   constructor(
     private readonly shipments: ShipmentsService,

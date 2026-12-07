@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { THEME_DOCUMENT_KINDS } from '../../../database/schema/templates.js';
+import { evaluateReadiness } from '../../studio/readiness/engine.js';
+import { loadManifests } from '../../studio/readiness/manifests.js';
 import { validateTemplateDocument } from '../validation/template-document.js';
 import { THEME_CATALOGUE } from './themes.js';
 
@@ -157,6 +159,47 @@ describe('theme catalogue', () => {
                 `${theme.slug} ${key}`,
               ).toBe(true);
           }
+    });
+
+    it('describes every picture on the pages, because the publish checks refuse a picture without alt text', () => {
+      for (const theme of BUILT)
+        for (const key of ['about', 'contact'] as const)
+          for (const n of nodesOf(pagesOf(theme)[key])) {
+            const image = n.settings.image as
+              { asset?: string; alt?: string } | undefined;
+            if (image?.asset)
+              expect((image.alt ?? '').trim(), `${theme.slug} ${key}`).not.toBe(
+                '',
+              );
+          }
+    });
+
+    it('passes the Studio publish checks cleanly (no blocker, and no warning a merchant would have to acknowledge)', () => {
+      for (const theme of BUILT)
+        for (const key of ['about', 'contact'] as const) {
+          const report = evaluateReadiness({
+            tenantId: TENANT,
+            storeId: '33333333-3333-4333-8333-333333333333',
+            store: { timezone: 'Asia/Kolkata', currency: 'INR' },
+            documents: [
+              {
+                id: '22222222-2222-4222-8222-222222222222',
+                kind: 'index',
+                name: `${theme.slug} ${key}`,
+                document: pagesOf(theme)[key],
+              },
+            ],
+            manifests: loadManifests(),
+            now: new Date('2026-06-15T12:00:00Z'),
+            availability: {},
+            purchaseFlowLive: false,
+            actor: { userId: '44444444-4444-4444-8444-444444444444' },
+          } as never);
+          expect(
+            report.issues.map((i) => `${i.severity} ${i.ruleId}`),
+            `${theme.slug} ${key}`,
+          ).toEqual([]);
+        }
     });
 
     it('only links to the shop, the other page or an e-mail address (the six built themes)', () => {

@@ -4,6 +4,7 @@ import { ApiEndpoint } from '../../common/decorators/api-endpoint.decorator.js';
 import {
   CurrentOrg,
   OrgScoped,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
@@ -20,6 +21,7 @@ import { InventoryService } from './inventory.service.js';
 @ApiTags('inventory')
 @Controller('inventory')
 @OrgScoped()
+@RequireFeature('catalog_management')
 export class InventoryController {
   constructor(private readonly inventory: InventoryService) {}
 

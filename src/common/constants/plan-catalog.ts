@@ -8,6 +8,9 @@
  * many STORES a plan allows is the `stores` limit (no row = unlimited).
  */
 export const FEATURE_KEYS = [
+  'catalog_management',
+  'order_management',
+  'storefront_design',
   'discount_codes',
   'abandoned_cart_recovery',
   'marketing_campaigns',
@@ -24,6 +27,24 @@ export const FEATURE_CATALOG: Record<
   FeatureKey,
   { label: string; description: string; group: string }
 > = {
+  catalog_management: {
+    label: 'Catalog management',
+    description:
+      'Products, categories, collections and inventory, with their pictures.',
+    group: 'Store',
+  },
+  order_management: {
+    label: 'Orders and customers',
+    description:
+      'Orders, customers, shipping, taxes, payments and the store analytics overview.',
+    group: 'Store',
+  },
+  storefront_design: {
+    label: 'Storefront design',
+    description:
+      'Themes, the theme editor, navigation and every storefront page.',
+    group: 'Store',
+  },
   discount_codes: {
     label: 'Discount codes and coupons',
     description: 'Create discount codes and automatic discounts.',

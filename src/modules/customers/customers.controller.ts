@@ -14,6 +14,7 @@ import { ApiEndpoint } from '../../common/decorators/api-endpoint.decorator.js';
 import {
   CurrentOrg,
   OrgScoped,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
@@ -29,6 +30,7 @@ import { CustomersService } from './customers.service.js';
 @ApiTags('customers')
 @Controller('customers')
 @OrgScoped()
+@RequireFeature('order_management')
 export class CustomersController {
   constructor(private readonly customers: CustomersService) {}
 

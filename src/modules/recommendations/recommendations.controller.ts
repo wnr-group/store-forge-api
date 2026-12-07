@@ -12,6 +12,7 @@ import {
   CurrentOrg,
   CurrentUser,
   OrgScoped,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type {
@@ -24,6 +25,7 @@ import { RecommendationsService } from './recommendations.service.js';
 @ApiTags('products')
 @Controller('store/products/:productId/recommendations')
 @OrgScoped()
+@RequireFeature('catalog_management')
 export class RecommendationsController {
   constructor(
     private readonly recommendationsService: RecommendationsService,

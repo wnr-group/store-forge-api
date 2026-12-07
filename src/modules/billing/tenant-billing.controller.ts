@@ -29,6 +29,8 @@ import {
   PaymentIntentDto,
   PaymentListQueryDto,
   PaymentVerifiedDto,
+  PlanChangeStateDto,
+  StartPlanChangeDto,
   TenantBillingDto,
   VerifyPaymentDto,
 } from './billing.dto.js';
@@ -62,6 +64,39 @@ export class TenantBillingController {
   })
   overview(@CurrentOrg() org: OrgContext) {
     return this.billing.tenantBilling(org.userId, org.tenantId);
+  }
+
+  @Get('plan-change')
+  @ApiEndpoint({
+    summary: 'Can I buy a plan?',
+    description: `Whether this organization may buy a plan from the dashboard. Yes for a Free, trialing or expired subscription. A paid plan that is active, a past-due subscription and a cancelled one stay with StoreForge, and \`reason\` says which. ${OWNER_NOTE}`,
+    auth: 'org',
+    permission: 'billing:manage (Owner only)',
+    response: PlanChangeStateDto,
+    message: 'Plan purchase state retrieved successfully',
+  })
+  planChangeState(@CurrentOrg() org: OrgContext) {
+    return this.billing.planChangeState(org.userId, org.tenantId);
+  }
+
+  @Post('plan-change')
+  @HttpCode(200)
+  @Throttle(PAY_LIMIT)
+  @ApiEndpoint({
+    summary: 'Choose a plan to buy',
+    description: `Issues (or reuses) the open invoice for the chosen plan and billing period. The price comes from the plan, never from the request. Nothing about your subscription changes yet: pay the invoice with \`POST /billing/invoices/:id/pay\`, and the plan applies only after the payment is verified on the server. Choosing a different plan replaces the earlier unpaid choice. ${OWNER_NOTE}`,
+    auth: 'org',
+    permission: 'billing:manage (Owner only)',
+    body: StartPlanChangeDto,
+    response: InvoiceDto,
+    message: 'Plan chosen successfully',
+    errors: [400, 404, 409, 429],
+  })
+  startPlanChange(
+    @CurrentOrg() org: OrgContext,
+    @Body() dto: StartPlanChangeDto,
+  ) {
+    return this.billing.startPlanChange(org.userId, org.tenantId, dto);
   }
 
   @Get('invoices')

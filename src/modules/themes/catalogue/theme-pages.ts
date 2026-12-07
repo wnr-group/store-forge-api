@@ -31,6 +31,9 @@ export interface PageStyle {
   image: string | null;
   /** A second picture for variety; falls back to `image`. */
   image2?: string | null;
+  /** What each picture shows, for people who cannot see it. Every picture carries it (the publish checks require it). */
+  imageAlt: string;
+  image2Alt?: string;
   hero: {
     variant: 'banner' | 'split' | 'spotlight' | 'classic';
     alignment: 'left' | 'center';
@@ -42,12 +45,9 @@ export interface PageStyle {
   };
   /** Image-with-text look (drawn by themes whose look supports it). */
   panel: 'plain' | 'panel';
-  /** Section backgrounds: a soft band, the figures strip, and the closing banner. */
-  soft: string;
-  figures: string;
+  /** The closing banner sets both its colours (the publish checks need a text and a background colour together). */
   deep: string;
   deepText: string;
-  light: string;
 }
 
 export interface AboutCopy {
@@ -106,22 +106,20 @@ const faq = (id: string, question: string, answer: string): Child => [
 
 /**
  * The title above a row of columns. The default look draws no heading of its own on a multi-column section (only the boutique look
- * does), so the title is a small text band in the colour of the section below it, which reads the same in every look.
+ * does), so the title is a small text band, which reads the same in every look. Sections keep the theme's own background: setting a
+ * background colour without a text colour makes the publish checks ask for a manual contrast review.
  */
-const titleBand = (
-  background: string,
-  title: string,
-): ReturnType<typeof node> =>
-  node(
-    'rich-text',
-    { alignment: 'center', maxWidth: 'normal', backgroundColor: background },
-    [['h', heading(title, 'h2', 'center')]],
-  );
+const titleBand = (title: string): ReturnType<typeof node> =>
+  node('rich-text', { alignment: 'center', maxWidth: 'normal' }, [
+    ['h', heading(title, 'h2', 'center')],
+  ]);
 
-/** The picture beside a section, or none for a theme without pictures. */
+/** The picture beside a section, with its description, or none for a theme without pictures. */
 const picture = (s: PageStyle, second = false) => {
   const file = second ? (s.image2 ?? s.image) : s.image;
-  return file ? asset(s.theme, file) : null;
+  if (!file) return null;
+  const alt = second ? (s.image2Alt ?? s.imageAlt) : s.imageAlt;
+  return { ...asset(s.theme, file), alt };
 };
 
 /**
@@ -143,11 +141,7 @@ const beside = (
   if (!image)
     return node(
       'rich-text',
-      {
-        alignment: 'center',
-        maxWidth: 'normal',
-        backgroundColor: opts.variant === 'panel' ? s.soft : s.light,
-      },
+      { alignment: 'center', maxWidth: 'normal' },
       blocks,
     );
   return node(
@@ -171,15 +165,11 @@ const top = (
 ) => {
   const image = picture(s);
   if (!image)
-    return node(
-      'rich-text',
-      { alignment: 'center', maxWidth: 'normal', backgroundColor: s.light },
-      [
-        ['h', heading(h.heading, 'h1', 'center')],
-        ['t', text(h.subheading, 'center')],
-        ...buttons,
-      ],
-    );
+    return node('rich-text', { alignment: 'center', maxWidth: 'normal' }, [
+      ['h', heading(h.heading, 'h1', 'center')],
+      ['t', text(h.subheading, 'center')],
+      ...buttons,
+    ]);
   return node(
     'hero',
     {
@@ -211,7 +201,7 @@ export const aboutPage = (s: PageStyle, c: AboutCopy): PageDocument =>
       'figures',
       node(
         'multicolumn',
-        { columns: 4, columnAlignment: 'left', backgroundColor: s.figures },
+        { columns: 4, columnAlignment: 'left' },
         c.figures.map(([figure, label], i) =>
           column(`f${i + 1}`, figure, label),
         ),
@@ -226,12 +216,12 @@ export const aboutPage = (s: PageStyle, c: AboutCopy): PageDocument =>
         ['cta', button(c.story.cta[0], c.story.cta[1])],
       ]),
     ],
-    ['valuesTitle', titleBand(s.soft, c.values.heading)],
+    ['valuesTitle', titleBand(c.values.heading)],
     [
       'values',
       node(
         'multicolumn',
-        { columns: 3, columnAlignment: 'left', backgroundColor: s.soft },
+        { columns: 3, columnAlignment: 'left' },
         c.values.items.map(([title, body], i) =>
           column(`v${i + 1}`, title, body),
         ),
@@ -278,18 +268,14 @@ export const contactPage = (s: PageStyle, c: ContactCopy): PageDocument =>
         ['shop', button(c.intro.browse, '/collections', 'outline')],
       ]),
     ],
-    ['detailsTitle', titleBand(s.figures, 'Ways to reach us')],
+    ['detailsTitle', titleBand('Ways to reach us')],
     [
       'details',
-      node(
-        'multicolumn',
-        { columns: 3, columnAlignment: 'left', backgroundColor: s.figures },
-        [
-          column('visit', c.details.visit[0], c.details.visit[1]),
-          column('write', c.details.write[0], c.details.write[1]),
-          column('call', c.details.call[0], c.details.call[1]),
-        ],
-      ),
+      node('multicolumn', { columns: 3, columnAlignment: 'left' }, [
+        column('visit', c.details.visit[0], c.details.visit[1]),
+        column('write', c.details.write[0], c.details.write[1]),
+        column('call', c.details.call[0], c.details.call[1]),
+      ]),
     ],
     [
       'visit',
@@ -341,6 +327,9 @@ const atelierStyle: PageStyle = {
   theme: 'atelier',
   image: 'hero.jpg',
   image2: 'story.svg',
+  imageAlt:
+    "Clothes from the season's collection, photographed in natural light",
+  image2Alt: 'An illustration of the studio where the collection is made',
   hero: {
     variant: 'banner',
     alignment: 'left',
@@ -349,11 +338,8 @@ const atelierStyle: PageStyle = {
     accentColor: '#9a3412',
   },
   panel: 'panel',
-  soft: '#f1ece3',
-  figures: '#faf7f2',
   deep: '#171717',
   deepText: '#faf7f2',
-  light: '#faf7f2',
 };
 
 export const atelierAboutPage = (): PageDocument =>
@@ -464,6 +450,8 @@ const voltageStyle: PageStyle = {
   theme: 'voltage',
   image: 'hero.svg',
   image2: 'spotlight.svg',
+  imageAlt: 'An illustration of phones, headphones and other devices',
+  image2Alt: 'An illustration of a featured device',
   hero: {
     variant: 'split',
     alignment: 'left',
@@ -471,11 +459,8 @@ const voltageStyle: PageStyle = {
     accentColor: '#2563eb',
   },
   panel: 'panel',
-  soft: '#eef3fb',
-  figures: '#ffffff',
   deep: '#0f172a',
   deepText: '#f8fafc',
-  light: '#f8fafc',
 };
 
 export const voltageAboutPage = (): PageDocument =>
@@ -589,6 +574,8 @@ const lumiereStyle: PageStyle = {
   theme: 'lumiere',
   image: 'hero.svg',
   image2: 'ritual.svg',
+  imageAlt: 'A soft illustration for the skincare range',
+  image2Alt: 'An illustration of a calm, three-step skincare routine',
   hero: {
     variant: 'banner',
     alignment: 'center',
@@ -598,11 +585,8 @@ const lumiereStyle: PageStyle = {
     accentColor: '#9d4a5b',
   },
   panel: 'plain',
-  soft: '#f8ece8',
-  figures: '#fdf8f6',
   deep: '#9d4a5b',
   deepText: '#fdf8f6',
-  light: '#fdf8f6',
 };
 
 export const lumiereAboutPage = (): PageDocument =>
@@ -713,6 +697,8 @@ const havenStyle: PageStyle = {
   theme: 'haven',
   image: 'hero-1.jpg',
   image2: 'craft.svg',
+  imageAlt: 'A living room furnished with solid wood furniture',
+  image2Alt: 'An illustration of furniture being made by hand in the workshop',
   hero: {
     variant: 'banner',
     alignment: 'left',
@@ -721,11 +707,8 @@ const havenStyle: PageStyle = {
     accentColor: '#c08552',
   },
   panel: 'panel',
-  soft: '#ece7de',
-  figures: '#f6f3ee',
   deep: '#3f5d45',
   deepText: '#f6f3ee',
-  light: '#f6f3ee',
 };
 
 export const havenAboutPage = (): PageDocument =>
@@ -834,6 +817,7 @@ export const havenContactPage = (): PageDocument =>
 const freshlyStyle: PageStyle = {
   theme: 'freshly',
   image: 'hero.jpg',
+  imageAlt: 'Fresh fruit and vegetables ready to be delivered',
   hero: {
     variant: 'split',
     alignment: 'left',
@@ -841,11 +825,8 @@ const freshlyStyle: PageStyle = {
     accentColor: '#15803d',
   },
   panel: 'panel',
-  soft: '#eef7f0',
-  figures: '#ffffff',
   deep: '#15803d',
   deepText: '#ffffff',
-  light: '#ffffff',
 };
 
 export const freshlyAboutPage = (): PageDocument =>
@@ -955,6 +936,7 @@ export const freshlyContactPage = (): PageDocument =>
 const plainStyle: PageStyle = {
   theme: 'plain',
   image: null,
+  imageAlt: '',
   hero: {
     variant: 'classic',
     alignment: 'center',
@@ -962,11 +944,8 @@ const plainStyle: PageStyle = {
     accentColor: '#111827',
   },
   panel: 'plain',
-  soft: '#f3f4f6',
-  figures: '#ffffff',
   deep: '#111827',
   deepText: '#ffffff',
-  light: '#ffffff',
 };
 
 export const plainAboutPage = (): PageDocument =>

@@ -453,3 +453,34 @@ export class VerifyPaymentDto {
   @MaxLength(200)
   razorpaySignature!: string;
 }
+
+/** Whether the organization may buy a plan from the dashboard, and why not. */
+export class PlanChangeStateDto {
+  @ApiProperty({
+    description:
+      'True for a Free, trialing or expired subscription. A paid plan that is active, a past-due subscription and a cancelled one are handled by StoreForge.',
+  })
+  allowed!: boolean;
+  @ApiPropertyOptional({
+    nullable: true,
+    enum: ['canceled', 'past_due', 'paid_plan_active', 'no_subscription'],
+  })
+  reason!: string | null;
+  @ApiProperty({ description: 'The current plan is the Free plan.' })
+  isFree!: boolean;
+  @ApiPropertyOptional({ nullable: true }) status!: string | null;
+}
+
+export class StartPlanChangeDto {
+  @ApiProperty({
+    example: 'growth',
+    description: 'The code of a plan shown on the public pricing page.',
+  })
+  @IsString()
+  @Matches(/^[a-z0-9][a-z0-9_-]{1,38}[a-z0-9]$/)
+  planCode!: string;
+
+  @ApiProperty({ enum: ['monthly', 'yearly'] })
+  @IsIn(['monthly', 'yearly'])
+  interval!: 'monthly' | 'yearly';
+}

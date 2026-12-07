@@ -6,6 +6,7 @@ import {
   CurrentOrg,
   OrgScoped,
   RequireExplicitOrganization,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
@@ -22,6 +23,7 @@ const ORG_HEADER_NOTE =
 @OrgScoped()
 @RequirePermission('payments:manage')
 @RequireExplicitOrganization()
+@RequireFeature('order_management')
 export class CodController {
   constructor(
     private readonly cod: CodService,

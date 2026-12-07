@@ -14,6 +14,7 @@ import {
   CurrentOrg,
   CurrentUser,
   OrgScoped,
+  RequireFeature,
   RequirePermission,
 } from '../../../common/decorators/decorators.js';
 import type {
@@ -30,6 +31,7 @@ import { ReusableSectionsService } from './reusable-sections.service.js';
 @ApiTags('studio')
 @Controller('store/studio/reusable-sections')
 @OrgScoped()
+@RequireFeature('storefront_design')
 export class ReusableSectionsController {
   constructor(private readonly service: ReusableSectionsService) {}
 

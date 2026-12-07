@@ -13,6 +13,7 @@ import { ApiEndpoint } from '../../common/decorators/api-endpoint.decorator.js';
 import {
   CurrentOrg,
   OrgScoped,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
@@ -29,6 +30,7 @@ import { PresetsService } from './presets.service.js';
 @ApiTags('themes')
 @Controller('themes/:themeId/presets')
 @OrgScoped()
+@RequireFeature('storefront_design')
 export class ThemePresetsController {
   constructor(private readonly presets: PresetsService) {}
 
@@ -75,6 +77,7 @@ export class ThemePresetsController {
 @ApiTags('themes')
 @Controller('store/theme')
 @OrgScoped()
+@RequireFeature('storefront_design')
 export class StoreThemeConfigurationController {
   constructor(private readonly presets: PresetsService) {}
 

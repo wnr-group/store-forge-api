@@ -13,6 +13,7 @@ import {
   CurrentOrg,
   CurrentUser,
   OrgScoped,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type {
@@ -36,6 +37,7 @@ import { ReleasesService } from './releases.service.js';
 @ApiTags('store-design')
 @Controller('store/theme/releases')
 @OrgScoped()
+@RequireFeature('storefront_design')
 export class ReleasesController {
   constructor(private readonly releases: ReleasesService) {}
 

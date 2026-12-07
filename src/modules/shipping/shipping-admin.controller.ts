@@ -17,6 +17,7 @@ import {
   CurrentOrg,
   OrgScoped,
   RequireExplicitOrganization,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
@@ -43,6 +44,7 @@ const ORG_HEADER_NOTE =
 @Controller('shipping')
 @OrgScoped()
 @RequireExplicitOrganization()
+@RequireFeature('order_management')
 export class ShippingAdminController {
   constructor(
     private readonly zones: ZonesService,

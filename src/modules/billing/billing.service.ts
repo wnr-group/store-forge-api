@@ -49,7 +49,9 @@ import type {
   ManualPaymentDto,
   PaymentDetailDto,
   PaymentListQueryDto,
+  PlanChangeStateDto,
   RefundPaymentDto,
+  StartPlanChangeDto,
   SummaryQueryDto,
   TenantBillingDto,
   UpdateBillingSettingsDto,
@@ -109,6 +111,18 @@ export function mapBillingError(error: unknown): never {
     );
   return mapProvisioningError(error, 'That record was not found.');
 }
+
+/** Why buying a plan from the dashboard is refused, in words for the Owner. */
+const PLAN_CHANGE_REFUSED: Record<string, string> = {
+  canceled:
+    'Your subscription was cancelled by StoreForge. Contact StoreForge to restore it.',
+  past_due:
+    'Your subscription is past due. Pay the open invoice under Plan & billing to continue.',
+  paid_plan_active:
+    'You are on a paid plan. Changes between paid plans are handled by StoreForge, so contact them to switch.',
+  no_subscription:
+    'This organization has no subscription. Contact StoreForge to assign a plan.',
+};
 
 export const toInvoiceDto = (
   i: BillingInvoice,
@@ -421,6 +435,77 @@ export class BillingService {
     });
   }
 
+  /** May this organization buy a plan from the dashboard, and why not. Read through the same SQL rule the purchase itself uses. */
+  async planChangeState(
+    userId: string,
+    tenantId: string,
+  ): Promise<PlanChangeStateDto> {
+    return this.db.withUser(userId, async (tx) => {
+      const r = rowsOf<{ s: PlanChangeStateDto }>(
+        await tx.execute(
+          sql`select public.billing_plan_change_state(${tenantId}::uuid) as s`,
+        ),
+      )[0]!.s;
+      return {
+        allowed: r.allowed,
+        reason: r.reason ?? null,
+        isFree: r.isFree,
+        status: r.status ?? null,
+      };
+    });
+  }
+
+  /**
+   * The Owner chose a plan to buy: issues (or reuses) the open invoice for it. Nothing changes about the subscription here; the plan only
+   * applies once that invoice is paid and the payment has been verified on the server (`POST /billing/payments/verify` or the webhook).
+   */
+  async startPlanChange(
+    userId: string,
+    tenantId: string,
+    dto: StartPlanChangeDto,
+  ): Promise<InvoiceDto> {
+    try {
+      return await this.db.withUser(userId, async (tx) => {
+        const id = rowsOf<{ id: string }>(
+          await tx.execute(
+            sql`select public.billing_start_plan_change(${tenantId}::uuid, ${dto.planCode}, ${dto.interval}) as id`,
+          ),
+        )[0]!.id;
+        const [invoice] = await tx
+          .select()
+          .from(billingInvoices)
+          .where(eq(billingInvoices.id, id));
+        return toInvoiceDto(invoice!);
+      });
+    } catch (error) {
+      const msg = errorChain(error);
+      if (msg.includes('plan_change_not_allowed')) {
+        const state = await this.planChangeState(userId, tenantId);
+        throw conflict(
+          PLAN_CHANGE_REFUSED[state.reason ?? ''] ??
+            'A plan cannot be bought right now.',
+          state.reason ? { reason: state.reason } : undefined,
+          'PLAN_CHANGE_NOT_ALLOWED',
+        );
+      }
+      if (msg.includes('plan_not_found'))
+        throw notFound('That plan is not available.', 'PLAN_NOT_FOUND');
+      if (msg.includes('interval_unavailable'))
+        throw invalid(
+          'That plan is not sold for that billing period.',
+          undefined,
+          'INTERVAL_UNAVAILABLE',
+        );
+      if (msg.includes('nothing_to_bill'))
+        throw invalid(
+          'That plan is free. Choose a paid plan to upgrade.',
+          undefined,
+          'PLAN_IS_FREE',
+        );
+      return mapBillingError(error);
+    }
+  }
+
   /** One tenant's billing position: plan, renewal date, open and overdue invoices, latest invoices and payments. */
   async tenantBilling(
     userId: string,
@@ -452,8 +537,8 @@ export class BillingService {
       const [open] = await tx
         .select({
           n: count(),
-          overdueN: sql<number>`count(*) filter (where ${billingInvoices.dueAt} < now())`,
-          overdueSum: sql<number>`coalesce(sum(${billingInvoices.totalMinor}) filter (where ${billingInvoices.dueAt} < now()), 0)`,
+          overdueN: sql<number>`count(*) filter (where ${billingInvoices.dueAt} < now() and ${billingInvoices.planChangePlanId} is null)`,
+          overdueSum: sql<number>`coalesce(sum(${billingInvoices.totalMinor}) filter (where ${billingInvoices.dueAt} < now() and ${billingInvoices.planChangePlanId} is null), 0)`,
         })
         .from(billingInvoices)
         .where(

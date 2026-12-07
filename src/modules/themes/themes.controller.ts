@@ -5,6 +5,7 @@ import { ApiEndpoint } from '../../common/decorators/api-endpoint.decorator.js';
 import {
   CurrentOrg,
   OrgScoped,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
@@ -24,6 +25,7 @@ import { ThemesService } from './themes.service.js';
 @ApiTags('themes')
 @Controller('themes')
 @OrgScoped()
+@RequireFeature('storefront_design')
 export class ThemesController {
   constructor(private readonly themes: ThemesService) {}
 
@@ -64,6 +66,7 @@ export class ThemesController {
 @ApiTags('themes')
 @Controller('store/theme')
 @OrgScoped()
+@RequireFeature('storefront_design')
 export class StoreThemeController {
   constructor(
     private readonly themes: ThemesService,
