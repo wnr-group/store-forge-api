@@ -194,9 +194,6 @@ describe.skipIf(!migrationsAvailable)(
             `insert into shipping_zones (tenant_id, store_id, name) values ($1, $2, '${m} Zone')`,
           );
           await q(
-            `insert into store_pages (tenant_id, store_id, title, slug) values ($1, $2, '${m} Page', 'page-${key}')`,
-          );
-          await q(
             `insert into orders (tenant_id, store_id, order_number, currency, subtotal_minor, total_minor) values ($1, $2, 1, 'INR', 100, 100)`,
           );
         }
@@ -208,7 +205,6 @@ describe.skipIf(!migrationsAvailable)(
           'discount_codes',
           'promotional_campaigns',
           'shipping_zones',
-          'store_pages',
           'orders',
         ];
         for (const [key, , store] of stores)
@@ -244,8 +240,8 @@ describe.skipIf(!migrationsAvailable)(
     it('covers the whole application: every store-specific route is found in the router', () => {
       expect(routes.length).toBeGreaterThan(150);
       expect(routes.filter((r) => r.params.length).length).toBeGreaterThan(60);
-      expect(ids.s1.length).toBeGreaterThanOrEqual(9);
-      expect(ids.s2.length).toBeGreaterThanOrEqual(9);
+      expect(ids.s1.length).toBeGreaterThanOrEqual(8);
+      expect(ids.s2.length).toBeGreaterThanOrEqual(8);
     });
 
     it('refuses every store-specific route that names no store: 400 STORE_REQUIRED, before anything is touched', async () => {

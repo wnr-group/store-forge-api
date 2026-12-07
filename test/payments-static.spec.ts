@@ -272,7 +272,10 @@ describe('payments static scans', () => {
     // create their own account (self-service sign-up). It is for merchants, not shoppers, and enforces nothing on any storefront.
     // handoff-code.ts, handoff-code.spec.ts, handoff.service.ts and auth.module.ts: POST /auth/handoff[/exchange] carries a signed-in store owner to
     // their own store host (session cookies are host-only). Merchants only; no shopper login, nothing enforced on any storefront.
+    // customers.controller.ts: @RequireFeature('order_management') makes the Customers area of the dashboard part of the plan (Freemium).
+    // It is a merchant-side plan check; it adds no shopper login and enforces nothing on any storefront.
     const staffRoleFiles = [
+      'src/modules/customers/customers.controller.ts',
       'src/modules/auth/auth.controller.ts',
       'src/modules/auth/auth.dto.ts',
       'src/modules/auth/auth.module.ts',

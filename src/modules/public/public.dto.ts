@@ -191,26 +191,6 @@ export class PublicResourceDto {
   products?: Record<string, unknown>[];
 }
 
-export class PublicPageDto {
-  @ApiProperty({
-    type: 'object',
-    additionalProperties: true,
-    description: 'Public store details.',
-  })
-  store!: Record<string, unknown>;
-  @ApiProperty({
-    type: 'object',
-    additionalProperties: true,
-    description: 'The published page: `{ title, slug, body, updated_at }`.',
-  })
-  page!: Record<string, unknown>;
-}
-
-export class PublicPageLinkDto {
-  @ApiProperty() title!: string;
-  @ApiProperty() slug!: string;
-}
-
 export class PublicPlanFeatureDto {
   @ApiProperty({ example: 'discount_codes' }) key!: string;
   @ApiProperty({ example: 'Discount codes and coupons' }) label!: string;

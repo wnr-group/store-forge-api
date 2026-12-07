@@ -15,6 +15,7 @@ import {
   CurrentOrg,
   CurrentUser,
   OrgScoped,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type {
@@ -45,6 +46,7 @@ import { CategoryProductsService } from './category-products.service.js';
 @ApiTags('categories')
 @Controller('categories')
 @OrgScoped()
+@RequireFeature('catalog_management')
 export class CategoriesController {
   constructor(
     private readonly categories: CategoriesService,

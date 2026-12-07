@@ -13,6 +13,7 @@ import { ApiEndpoint } from '../../common/decorators/api-endpoint.decorator.js';
 import {
   CurrentOrg,
   OrgScoped,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
@@ -31,6 +32,7 @@ import { TemplatesService } from './templates.service.js';
 @ApiTags('store-design')
 @Controller('store/templates')
 @OrgScoped()
+@RequireFeature('storefront_design')
 export class TemplatesController {
   constructor(private readonly templates: TemplatesService) {}
 

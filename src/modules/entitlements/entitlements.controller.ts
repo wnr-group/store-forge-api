@@ -36,9 +36,20 @@ export class EntitlementsController {
     @CurrentOrg() org: OrgContext,
     @Query() query: EntitlementsQueryDto,
   ) {
-    const { entitlements, limits } = await this.db.withUser(org.userId, (tx) =>
-      this.entitlements.snapshot(tx, org.tenantId, query.storage),
+    const { entitlements, limits, isFree } = await this.db.withUser(
+      org.userId,
+      async (tx) => {
+        const snap = await this.entitlements.snapshot(
+          tx,
+          org.tenantId,
+          query.storage,
+        );
+        return {
+          ...snap,
+          isFree: await this.entitlements.planIsFree(tx, org.tenantId),
+        };
+      },
     );
-    return toEntitlementsDto(entitlements, limits);
+    return toEntitlementsDto(entitlements, limits, isFree);
   }
 }

@@ -247,6 +247,14 @@ export class UploadsController {
     @Body() dto: RequestUploadsDto,
   ) {
     assertCanUpload(org, dto.scope);
+    // The store's own logo is part of Settings and stays open on every plan; pictures for products, collections and categories belong to
+    // the catalogue, which the plan must include.
+    if (dto.scope !== 'store')
+      await this.entitlements.assertFeatureAs(
+        user.id,
+        org.tenantId,
+        'catalog_management',
+      );
     const folder = folderFor(org.tenantId, dto.scope, dto.ownerId);
     // New uploads stop once the plan storage limit is reached (the file sizes being asked for count too, variants included).
     await this.entitlements.assertWithinLimitAs(

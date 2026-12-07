@@ -41,6 +41,7 @@ const invoice = (over: Partial<BillingInvoice> = {}): BillingInvoice => ({
   voidedAt: null,
   voidReason: null,
   createdBy: null,
+  planChangePlanId: null,
   ...over,
 });
 

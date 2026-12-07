@@ -17,6 +17,7 @@ import {
   CurrentUser,
   OrgScoped,
   PlatformAccess,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import { invalid } from '../../common/app.exception.js';
@@ -59,6 +60,7 @@ const WORDING_KEY = /^[a-z][a-z0-9_.-]{1,63}$/;
 @ApiTags('studio')
 @Controller('store')
 @OrgScoped()
+@RequireFeature('storefront_design')
 export class StudioController {
   constructor(
     private readonly studio: StudioService,

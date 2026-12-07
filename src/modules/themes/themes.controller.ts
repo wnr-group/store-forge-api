@@ -5,6 +5,7 @@ import { ApiEndpoint } from '../../common/decorators/api-endpoint.decorator.js';
 import {
   CurrentOrg,
   OrgScoped,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
@@ -86,6 +87,7 @@ export class StoreThemeController {
   }
 
   @Post()
+  @RequireFeature('storefront_design')
   @RequirePermission('design:edit')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @ApiEndpoint({
@@ -104,6 +106,7 @@ export class StoreThemeController {
   }
 
   @Post('publish')
+  @RequireFeature('storefront_design')
   @RequirePermission('design:publish')
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ApiEndpoint({

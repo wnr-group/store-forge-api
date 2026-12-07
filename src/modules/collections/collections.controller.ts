@@ -15,6 +15,7 @@ import {
   CurrentOrg,
   CurrentUser,
   OrgScoped,
+  RequireFeature,
   RequirePermission,
 } from '../../common/decorators/decorators.js';
 import type {
@@ -35,6 +36,7 @@ import { CollectionsService } from './collections.service.js';
 @ApiTags('collections')
 @Controller('collections')
 @OrgScoped()
+@RequireFeature('catalog_management')
 export class CollectionsController {
   constructor(private readonly collections: CollectionsService) {}
 

@@ -226,6 +226,19 @@ export class EntitlementsService {
     return out;
   }
 
+  /**
+   * Whether the organization is on the free kind of plan: not an internal unrestricted plan, and no price for either billing period.
+   * Read through the member-safe SQL function, because the plan tables themselves are readable by Platform Admins only.
+   */
+  async planIsFree(tx: DbTx, tenantId: string): Promise<boolean> {
+    const row = rowsOf<{ free: boolean | null }>(
+      await tx.execute(
+        sql`select (public.billing_plan_change_state(${tenantId}::uuid) ->> 'isFree')::boolean as free`,
+      ),
+    )[0];
+    return row?.free === true;
+  }
+
   async snapshot(tx: DbTx, tenantId: string, includeStorage = false) {
     const entitlements = await this.load(tx, tenantId);
     const keys = includeStorage

@@ -27,6 +27,7 @@ import {
   type PublishedItem,
 } from '../studio/readiness/readiness.service.js';
 import { ProductPresentationsService } from './product-presentations.service.js';
+import { ReleasesService } from './releases.service.js';
 import { ThemesRepository, type TemplateRow } from './themes.repository.js';
 import {
   documentInvalid,
@@ -61,6 +62,7 @@ export class TemplatesService {
     private readonly repo: ThemesRepository,
     private readonly presentations: ProductPresentationsService,
     private readonly readiness: ReadinessService,
+    private readonly releases: ReleasesService,
   ) {}
 
   async list(ctx: OrgContext): Promise<TemplateSummaryDto[]> {
@@ -228,6 +230,12 @@ export class TemplatesService {
             [outcome.published],
             gate,
           );
+        // The snapshot of the whole live theme goes in the same transaction as the publish.
+        if (outcome.published)
+          await this.releases.record(tx, ctx, store, {
+            label: dto.label,
+            completesRestore: false,
+          });
         return {
           published: outcome.published ? [outcome.published] : [],
           unchanged: outcome.published ? 0 : 1,
@@ -327,6 +335,14 @@ export class TemplatesService {
           pending.candidates,
         );
         if (presentationsLive && !published.length) at = new Date();
+        // One snapshot per publish. When nothing changed there is nothing to record, but a restored draft that already equals
+        // what is live is settled (it is no longer "pending").
+        if (published.length || presentationsLive)
+          await this.releases.record(tx, ctx, store, {
+            label: dto.label,
+            completesRestore: true,
+          });
+        else await this.releases.settlePending(tx, ctx, store);
         if (gate)
           await this.readiness.recordPublish(
             tx,
@@ -436,6 +452,10 @@ export class TemplatesService {
           templateId: id,
           versionId: version.id,
           draft: target.document,
+        });
+        await this.releases.record(tx, ctx, store, {
+          label: dto.label ?? `Restored version ${target.versionNumber}`,
+          completesRestore: false,
         });
         return {
           published: [

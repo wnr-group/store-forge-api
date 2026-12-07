@@ -93,6 +93,8 @@ export const billingInvoices = pgTable(
     voidedAt: timestamp('voided_at', { withTimezone: true }),
     voidReason: text('void_reason'),
     createdBy: uuid('created_by'),
+    /** The plan a paid invoice puts the tenant on (migration 0091). NULL for ordinary renewal invoices. */
+    planChangePlanId: uuid('plan_change_plan_id'),
   },
   (t) => [
     uniqueIndex('billing_invoices_number_key').on(t.number),

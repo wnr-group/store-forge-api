@@ -87,15 +87,27 @@ describe.skipIf(!migrationsAvailable)('subscription plans (e2e)', () => {
 
     it('starts with an unrestricted default plan that every existing tenant is on', async () => {
       const list = (await admin.get('/platform/plans').expect(200)).body.data;
-      expect(list).toHaveLength(1);
-      expect(list[0]).toMatchObject({
-        code: 'legacy',
+      // The seeded plans: the internal unrestricted Legacy plan every existing tenant is on, and the Free plan new customers start on.
+      expect(list.map((p: { code: string }) => p.code).sort()).toEqual([
+        'free',
+        'legacy',
+      ]);
+      const legacy = list.find((p: { code: string }) => p.code === 'legacy');
+      expect(legacy).toMatchObject({
         isDefault: true,
         isUnrestricted: true,
         status: 'active',
         subscriberCount: 2,
       });
-      legacyId = list[0].id;
+      expect(
+        list.find((p: { code: string }) => p.code === 'free'),
+      ).toMatchObject({
+        isDefault: false,
+        isUnrestricted: false,
+        status: 'active',
+        subscriberCount: 0,
+      });
+      legacyId = legacy.id;
       for (const tenant of [w.tenantA, w.tenantB]) {
         const s = (
           await admin
@@ -164,7 +176,7 @@ describe.skipIf(!migrationsAvailable)('subscription plans (e2e)', () => {
         .expect(201)
         .then((r) => (growthId = r.body.data.id));
       const all = (await admin.get('/platform/plans').expect(200)).body;
-      expect(all.meta.total).toBe(3);
+      expect(all.meta.total).toBe(4);
       expect(all.data.map((p: { code: string }) => p.code)).toEqual(
         expect.arrayContaining(['legacy', 'starter', 'growth']),
       );
@@ -206,7 +218,7 @@ describe.skipIf(!migrationsAvailable)('subscription plans (e2e)', () => {
       }
       expect(
         (await admin.get('/platform/plans').expect(200)).body.meta.total,
-      ).toBe(3);
+      ).toBe(4);
     });
   });
 

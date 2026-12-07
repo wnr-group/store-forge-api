@@ -90,8 +90,12 @@ describe.skipIf(!migrationsAvailable)(
       bob = await as(t, w.bob);
       bobH = await as(t, w.bob, w.tenantB);
 
-      legacyId = (await admin.get('/platform/plans').expect(200)).body.data[0]
-        .id;
+      legacyId = (
+        (await admin.get('/platform/plans').expect(200)).body.data as {
+          id: string;
+          code: string;
+        }[]
+      ).find((p) => p.code === 'legacy')!.id;
       basicId = (
         await admin
           .post('/platform/plans', {
@@ -99,7 +103,8 @@ describe.skipIf(!migrationsAvailable)(
             name: 'Basic',
             monthlyPrice: '0',
             yearlyPrice: '0',
-            features: { multiple_staff: true },
+            // Paid plans that existed before the store features became plan features were given them all (migration 0091).
+            features: { multiple_staff: true, catalog_management: true },
             limits: {
               products: { soft: 1, hard: 2 },
               staff_accounts: { hard: 1 },

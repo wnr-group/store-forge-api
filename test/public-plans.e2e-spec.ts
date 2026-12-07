@@ -24,12 +24,15 @@ describe.skipIf(!migrationsAvailable)('public subscription plans (e2e)', () => {
   let sup: Client;
   let starterId: string;
 
-  const publicPlans = async () =>
+  const allPublicPlans = async () =>
     (
       await supertest(t.app.getHttpServer())
         .get('/api/v1/public/plans')
         .expect(200)
     ).body.data as PublicPlan[];
+  // The seeded Free plan is covered by its own test; the rest of this file is about the plans an admin manages.
+  const publicPlans = async () =>
+    (await allPublicPlans()).filter((p) => p.code !== 'free');
 
   const body = (over: Record<string, unknown> = {}) => ({
     code: 'starter',
@@ -55,8 +58,22 @@ describe.skipIf(!migrationsAvailable)('public subscription plans (e2e)', () => {
     await t?.db.close();
   });
 
-  it('lists nothing while only the internal unrestricted Legacy plan exists', async () => {
+  it('lists only the Free plan while only the internal unrestricted Legacy plan and Free exist', async () => {
+    expect((await allPublicPlans()).map((p) => p.code)).toEqual(['free']);
     expect(await publicPlans()).toEqual([]);
+  });
+
+  it('shows the Free plan first, at no price, with no paid features', async () => {
+    const [free] = await allPublicPlans();
+    expect(free).toMatchObject({
+      code: 'free',
+      name: 'Free',
+      monthlyPriceMinor: 0,
+      yearlyPriceMinor: 0,
+      trialDays: 0,
+      features: [],
+    });
+    expect(free!.limits.find((l) => l.key === 'stores')!.value).toBe(1);
   });
 
   it('shows a published plan to anyone, with prices, trial, included features and limits', async () => {

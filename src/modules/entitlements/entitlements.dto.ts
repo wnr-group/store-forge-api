@@ -62,6 +62,11 @@ export class EntitlementsDto {
   @ApiProperty() planName!: string;
   @ApiProperty() isUnrestricted!: boolean;
   @ApiProperty({
+    description:
+      'True on the Free plan (no price for either period). Free is a plan like any other: what it includes is decided by its features and limits.',
+  })
+  isFree!: boolean;
+  @ApiProperty({
     enum: ['trialing', 'active', 'past_due', 'canceled', 'expired'],
     description: 'A trial whose end date has passed reads as `expired`.',
   })
