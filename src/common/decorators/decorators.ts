@@ -26,6 +26,14 @@ export const ORG_SCOPED = 'orgScoped';
  */
 export const OrgScoped = () => SetMetadata(ORG_SCOPED, true);
 
+export const TENANT_WIDE = 'tenantWide';
+/**
+ * The route belongs to the organization as a whole (team, billing, plan, the list of stores...), not to one store, so it needs no
+ * `X-Store-Id`. Every other organization-scoped route works on ONE store and is refused with 400 STORE_REQUIRED without one: a
+ * request never silently lands in a store it did not name.
+ */
+export const TenantWide = () => SetMetadata(TENANT_WIDE, true);
+
 export const REQUIRE_EXPLICIT_ORG = 'requireExplicitOrg';
 /**
  * Opt-in, for routes where acting on the wrong organization would be costly and silent (payment credentials). The

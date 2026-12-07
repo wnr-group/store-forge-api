@@ -26,3 +26,5 @@ export const DEFAULT_ERROR_CODE: Record<ErrorKind, string> = {
 };
 
 export const ORGANIZATION_HEADER = 'x-organization-id';
+/** Optional: the store a store-specific request is about. Checked against the organization before use; never trusted. */
+export const STORE_HEADER = 'x-store-id';

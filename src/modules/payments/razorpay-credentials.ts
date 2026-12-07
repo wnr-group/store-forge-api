@@ -34,18 +34,8 @@ interface Row {
   verification_status: string;
 }
 
-/** `null` when the tenant has no Razorpay credentials. Throws if decryption fails (wrong key, tampered data). */
-export async function loadRazorpayAccount(
-  tx: DbTx,
-  tenantId: string,
-  env: KeyEnv = process.env,
-): Promise<RazorpayAccount | null> {
-  const row = rowsOf<Row>(
-    await tx.execute(
-      sql`select * from public.get_razorpay_credentials(${tenantId}::uuid)`,
-    ),
-  )[0];
-  if (!row) return null;
+/** Turns a stored row into usable credentials. Throws if decryption fails (wrong key, tampered data). */
+function decode(row: Row, tenantId: string, env: KeyEnv): RazorpayAccount {
   const keySecret = decryptSecret(
     {
       ciphertext: row.secret_ciphertext,
@@ -79,4 +69,40 @@ export async function loadRazorpayAccount(
     enabled: row.enabled,
     verified: row.verification_status === 'verified',
   };
+}
+
+/**
+ * The Razorpay credentials of the store the transaction is pinned to; `null` when that store has none. Each store has its own Razorpay
+ * account, and a transaction that pinned no store gets none (the database function fails closed). Throws if decryption fails.
+ */
+export async function loadRazorpayAccount(
+  tx: DbTx,
+  tenantId: string,
+  env: KeyEnv = process.env,
+): Promise<RazorpayAccount | null> {
+  const row = rowsOf<Row>(
+    await tx.execute(
+      sql`select * from public.get_razorpay_credentials(${tenantId}::uuid)`,
+    ),
+  )[0];
+  return row ? decode(row, tenantId, env) : null;
+}
+
+/**
+ * The credentials of EVERY store of the pinned tenant, for a payment webhook: it learns which store an event belongs to by checking
+ * the signature against each store's own webhook secret (only the right store's verifies), never from the unverified body.
+ */
+export async function loadAllRazorpayAccounts(
+  tx: DbTx,
+  tenantId: string,
+  env: KeyEnv = process.env,
+): Promise<{ storeId: string; account: RazorpayAccount }[]> {
+  return rowsOf<Row & { store_id: string }>(
+    await tx.execute(
+      sql`select * from public.get_razorpay_credentials_all(${tenantId}::uuid)`,
+    ),
+  ).map((row) => ({
+    storeId: row.store_id,
+    account: decode(row, tenantId, env),
+  }));
 }

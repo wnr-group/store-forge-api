@@ -78,6 +78,13 @@ export async function seedWorld(t: TestDb): Promise<World> {
         ],
       ),
     );
+    // A member works only in the stores the Owner gave them (what POST /team/members does by default: every store the tenant has).
+    await t.asOwner((pg) =>
+      pg.query(
+        'insert into store_members (store_id, tenant_id, user_id) select id, tenant_id, $2 from stores where tenant_id = $1 on conflict do nothing',
+        [a.tenant_id, id],
+      ),
+    );
   }
   return {
     superAdmin,

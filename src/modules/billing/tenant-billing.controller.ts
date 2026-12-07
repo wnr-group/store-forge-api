@@ -18,6 +18,7 @@ import {
   CurrentOrg,
   OrgScoped,
   RequirePermission,
+  TenantWide,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
 import {
@@ -42,6 +43,7 @@ const OWNER_NOTE =
 @ApiTags('billing')
 @Controller('billing')
 @OrgScoped()
+@TenantWide()
 @RequirePermission('billing:manage')
 export class TenantBillingController {
   constructor(

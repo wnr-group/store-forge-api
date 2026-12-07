@@ -14,8 +14,9 @@ import { ApiEndpoint } from '../../common/decorators/api-endpoint.decorator.js';
 import {
   CurrentOrg,
   OrgScoped,
-  RequirePermission,
   RequireFeature,
+  RequirePermission,
+  TenantWide,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
 import {
@@ -33,6 +34,7 @@ const SENSITIVE = { default: { limit: 10, ttl: 60_000 } };
 @ApiTags('team')
 @Controller('team/members')
 @OrgScoped()
+@TenantWide()
 @RequirePermission('members:manage')
 export class TeamController {
   constructor(private readonly team: TeamService) {}

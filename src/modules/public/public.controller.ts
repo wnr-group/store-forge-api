@@ -4,9 +4,11 @@ import { ApiEndpoint } from '../../common/decorators/api-endpoint.decorator.js';
 import { Public } from '../../common/decorators/decorators.js';
 import { invalid } from '../../common/app.exception.js';
 import { PublicRecommendationsQueryDto } from '../recommendations/recommendations.dto.js';
+import { PublicThemeDto } from '../themes/presets.dto.js';
 import { RecordWebVitalsDto } from '../studio/studio.dto.js';
 import {
   PublicBrandingDto,
+  PublicCategoryNodeDto,
   PublicCollectionDto,
   PublicHostDto,
   PublicLayoutDto,
@@ -65,6 +67,21 @@ export class PublicController {
     return this.publicService.host(subdomain.toLowerCase());
   }
 
+  @Get('domains/:domain')
+  @ApiParam({ name: 'domain', example: 'www.electronics.com' })
+  @ApiEndpoint({
+    summary: 'Find the store a custom domain names',
+    description:
+      "Turn a custom domain (for example `www.electronics.com`) into the store's slug and its organization's public id. It resolves to the same store as the generated address. Only verified domains of active stores resolve; anything else is a 404 in every case. Anyone can call it without signing in.",
+    auth: 'public',
+    response: PublicHostDto,
+    message: 'Store domain resolved successfully',
+    errors: [404],
+  })
+  domainHost(@Param('domain') domain: string) {
+    return this.publicService.domainHost(domain.trim().toLowerCase());
+  }
+
   @Get('storefronts/:slug')
   @ApiParam({ name: 'slug', example: 'acme-store' })
   @ApiEndpoint({
@@ -113,6 +130,22 @@ export class PublicController {
       kind,
       resource?.toLowerCase().slice(0, 100),
     );
+  }
+
+  @Get('storefronts/:slug/theme')
+  @ApiParam({ name: 'slug', example: 'acme-store' })
+  @ApiEndpoint({
+    summary: 'View the published theme settings of a store',
+    description:
+      'Get only the theme settings (colours, fonts, buttons, layout) shoppers should see. Drafts are never returned, and `theme` is null when nothing is published. Anyone can call it without signing in. Unknown, inactive or suspended stores give a 404.',
+    auth: 'public',
+    response: PublicThemeDto,
+    message: 'Storefront theme retrieved successfully',
+    errors: [404],
+  })
+  async theme(@Param('slug') slug: string) {
+    const layout = await this.publicService.layout(slug.toLowerCase(), 'index');
+    return { theme: (layout.theme as Record<string, unknown> | null) ?? null };
   }
 
   @Get('storefronts/:slug/collections')
@@ -171,6 +204,43 @@ export class PublicController {
     return this.publicService.collection(
       slug.toLowerCase(),
       collectionSlug.toLowerCase().slice(0, 200),
+    );
+  }
+
+  @Get('storefronts/:slug/categories')
+  @ApiParam({ name: 'slug', example: 'acme-store' })
+  @ApiEndpoint({
+    summary: 'View the category tree of a public store',
+    description:
+      'Get the active categories a shopper can browse, nested under their parent categories and in the order the store set. An inactive category hides every category below it. Each category says how many active products are assigned to it directly. A store without categories gives an empty list. Anyone can call it without signing in. Unknown, inactive or suspended stores give a 404.',
+    auth: 'public',
+    response: [PublicCategoryNodeDto],
+    message: 'Categories retrieved successfully',
+    errors: [404],
+  })
+  categories(@Param('slug') slug: string) {
+    return this.publicService.categories(slug.toLowerCase());
+  }
+
+  @Get('storefronts/:slug/categories/:categorySlug')
+  @ApiParam({ name: 'slug', example: 'acme-store' })
+  @ApiParam({ name: 'categorySlug', example: 'engine-parts' })
+  @ApiEndpoint({
+    summary: 'View one category of a public store',
+    description:
+      'Get an active category with the active products assigned to it, by name. Subcategories come from the category tree. Anyone can call it without signing in. Unknown, inactive or suspended stores give a 404 (STORE_NOT_FOUND); unknown or inactive categories, and categories below an inactive category, give a 404 (CATEGORY_NOT_FOUND).',
+    auth: 'public',
+    response: PublicResourceDto,
+    message: 'Category retrieved successfully',
+    errors: [404],
+  })
+  category(
+    @Param('slug') slug: string,
+    @Param('categorySlug') categorySlug: string,
+  ) {
+    return this.publicService.category(
+      slug.toLowerCase(),
+      categorySlug.toLowerCase().slice(0, 200),
     );
   }
 

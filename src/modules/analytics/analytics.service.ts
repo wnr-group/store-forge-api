@@ -5,7 +5,7 @@ import type { OrgContext } from '../../common/interfaces/request-context.js';
 import { DatabaseService, rowsOf } from '../../database/database.service.js';
 import { REVENUE_ORDER_STATUSES } from '../../database/schema/enums.js';
 import { listInventoryInTx } from '../inventory/inventory.service.js';
-import { getPrimaryStoreInTx } from '../store/store.service.js';
+import { getStoreInTx } from '../store/store.service.js';
 import type { AnalyticsDto, RangeDays } from './analytics.dto.js';
 
 const revenue = sql.join(
@@ -47,7 +47,7 @@ export class AnalyticsService {
   /** Everything comes from the organization's real orders; with none, totals are zero and `hasOrders` is false. */
   async get(ctx: OrgContext, range: RangeDays): Promise<AnalyticsDto> {
     return this.db.withUser(ctx.userId, async (tx) => {
-      const store = await getPrimaryStoreInTx(tx, ctx.tenantId);
+      const store = await getStoreInTx(tx, ctx);
       if (!store)
         throw notFound(
           'This workspace does not have a store.',

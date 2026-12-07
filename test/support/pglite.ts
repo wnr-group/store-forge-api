@@ -6,6 +6,10 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { dbSchema } from '../../src/database/database.types.js';
+import {
+  currentStoreScope,
+  runWithStoreScope,
+} from '../../src/database/store-scope.js';
 import type { PlatformAdminRole } from '../../src/database/schema/enums.js';
 import {
   DatabaseService,
@@ -87,13 +91,97 @@ export async function createTestDb(
   if (options.fullAuth) await pg.exec(FULL_AUTH_STUB);
   await migrate(drizzle(pg), { migrationsFolder: MIGRATIONS_DIR });
 
+  // TEST DATABASE ONLY. Tests add members with plain SQL; the team API (POST /team/members) gives a new member every store the organization has
+  // at that moment. This trigger does the same for those inserts, so a test member can work in the stores that exist. It is not part of the
+  // migrations: in the real database the Owner assigns stores. (Skipped while the schema predates store_members, as in the 0082 test.)
+  await pg.exec(`
+    do $do$ begin
+      if to_regclass('public.store_members') is not null then
+        create function public.test_assign_member_stores() returns trigger language plpgsql as $f$
+        begin
+          -- Members the team API creates (role authenticated) get exactly the stores it assigns; only direct owner-level inserts are covered here.
+          if new.role <> 'owner' and current_user <> 'authenticated' then
+            insert into public.store_members (store_id, tenant_id, user_id)
+            select s.id, s.tenant_id, new.user_id from public.stores s where s.tenant_id = new.tenant_id
+            on conflict do nothing;
+          end if;
+          return new;
+        end $f$;
+        create trigger test_assign_member_stores after insert on public.memberships
+          for each row execute function public.test_assign_member_stores();
+      end if;
+    end $do$;`);
+
   const db = drizzle(pg, { schema: dbSchema });
   // The real pooled connection logs in as the application role; so does the test connection.
   await pg.exec('set session authorization storeforge_app');
 
+  const service = DatabaseService.forTesting(db);
+  const withUser = service.withUser.bind(service);
+  /**
+   * Over HTTP the interceptor tells the database which organization and store a request works in. A test that calls a service (or
+   * `asUser`) directly has no request, so it works in the person's first store, like the dashboard would. A test that wants NO store
+   * runs inside `runWithStoreScope({ tenantId: '' })`; one that wants a specific store inside `runWithStoreScope({ tenantId, storeId })`.
+   */
+  service.withUser = async (userId, fn) => {
+    if (currentStoreScope()) return withUser(userId, fn);
+    await pg.exec('set session authorization postgres');
+    let first: { tenant_id: string; id: string } | undefined;
+    try {
+      first = (
+        await pg.query<{ tenant_id: string; id: string }>(
+          `select s.tenant_id, s.id from stores s join memberships m on m.tenant_id = s.tenant_id
+           where m.user_id = $1 and s.status <> 'archived' order by m.created_at, s.created_at, s.id limit 1`,
+          [userId],
+        )
+      ).rows[0];
+    } finally {
+      await pg.exec('set session authorization storeforge_app');
+    }
+    return first
+      ? runWithStoreScope(
+          { tenantId: first.tenant_id, storeId: first.id },
+          () => withUser(userId, fn),
+        )
+      : withUser(userId, fn);
+  };
+
+  const withCheckout = service.withCheckout.bind(service);
+  /**
+   * The same for the checkout role. In the application, work a signed-in member starts (saving payment keys, refunds, shipments...) runs
+   * inside their request's store; a test that calls such a service directly works in the first store of the tenant. A shopper's request, a
+   * webhook or a job pins its own store (or none), and the all-zero tenant of the "which store is this address" lookup is left alone.
+   */
+  service.withCheckout = async (scope, fn) => {
+    const tenantId = typeof scope === 'string' ? scope : scope.tenantId;
+    if (
+      typeof scope !== 'string' ||
+      currentStoreScope() ||
+      tenantId === '00000000-0000-0000-0000-000000000000'
+    )
+      return withCheckout(scope, fn);
+    await pg.exec('set session authorization postgres');
+    let first: string | undefined;
+    try {
+      first = (
+        await pg.query<{ id: string }>(
+          `select id from stores where tenant_id = $1 and status <> 'archived' order by created_at, id limit 1`,
+          [tenantId],
+        )
+      ).rows[0]?.id;
+    } finally {
+      await pg.exec('set session authorization storeforge_app');
+    }
+    return first
+      ? runWithStoreScope({ tenantId, storeId: first }, () =>
+          withCheckout(scope, fn),
+        )
+      : withCheckout(scope, fn);
+  };
+
   return {
     pg,
-    service: DatabaseService.forTesting(db),
+    service,
     async asOwner(fn) {
       await pg.exec('set session authorization postgres');
       try {

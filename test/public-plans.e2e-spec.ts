@@ -90,6 +90,7 @@ describe.skipIf(!migrationsAvailable)('public subscription plans (e2e)', () => {
           unit: 'count',
           value: null,
         },
+        { key: 'stores', label: 'Stores', unit: 'count', value: null },
         { key: 'storage_bytes', label: 'Storage', unit: 'bytes', value: null },
       ],
     });

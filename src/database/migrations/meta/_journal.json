@@ -530,6 +530,83 @@
     {
       "idx": 75,
       "version": "7",
+      "when": 1794400007000,
+      "tag": "0078_public_category_navigation",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1794400007100,
+      "tag": "0079_theme_presets",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1794400007200,
+      "tag": "0080_theme_preset_section_colors",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1794400007300,
+      "tag": "0081_multi_store",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1794400007400,
+      "tag": "0082_store_isolation_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1794400007500,
+      "tag": "0083_store_isolation_enforcement",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1794400007600,
+      "tag": "0084_store_isolation_explicit_store",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1794400007700,
+      "tag": "0085_store_isolation_storefront",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1794400007800,
+      "tag": "0086_store_isolation_per_store_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1794400007900,
+      "tag": "0087_store_isolation_report_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1794400007950,
+      "tag": "0088_store_isolation_public_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
       "when": 1794400008000,
       "tag": "0072_store_seo_metadata",
       "breakpoints": true

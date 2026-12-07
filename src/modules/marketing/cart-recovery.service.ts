@@ -71,7 +71,7 @@ export class CartRecoveryService implements CheckoutCartTracker {
       throw error;
     }
 
-    return this.db.withCheckout(store.tenantId, async (tx) => {
+    return this.db.withCheckout(store, async (tx) => {
       const { products, variants } = await loadCatalog(
         tx,
         store.tenantId,
@@ -105,7 +105,7 @@ export class CartRecoveryService implements CheckoutCartTracker {
     token: string,
   ): Promise<CartRecoveryDto> {
     if (!looksLikeRecoveryToken(token)) throw notAvailable();
-    return this.db.withCheckout(store.tenantId, async (tx) => {
+    return this.db.withCheckout(store, async (tx) => {
       const row = rowsOf<{
         items: SavedItem[] | string;
         email: string | null;

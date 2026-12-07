@@ -31,7 +31,7 @@ export class CodService {
       await tx.execute(sql`
         insert into public.tenant_cod_config (tenant_id, enabled, min_order_minor, max_order_minor, fee_minor, updated_at, updated_by)
         values (${org.tenantId}::uuid, ${dto.enabled}, ${dto.minOrderMinor}, ${max}, ${dto.feeMinor}, now(), ${org.userId}::uuid)
-        on conflict (tenant_id) do update set enabled = ${dto.enabled}, min_order_minor = ${dto.minOrderMinor},
+        on conflict (store_id) do update set enabled = ${dto.enabled}, min_order_minor = ${dto.minOrderMinor},
           max_order_minor = ${max}, fee_minor = ${dto.feeMinor}, updated_at = now(), updated_by = ${org.userId}::uuid`);
       return this.read(tx, org.tenantId);
     });

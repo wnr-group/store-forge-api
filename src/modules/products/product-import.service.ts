@@ -6,7 +6,7 @@ import { mapErrors } from '../../common/db-errors.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
 import { DatabaseService } from '../../database/database.service.js';
 import { categories, products } from '../../database/schema/index.js';
-import { getPrimaryStoreInTx } from '../store/store.service.js';
+import { getStoreInTx } from '../store/store.service.js';
 import type { ImportProductsDto } from './product-import.dto.js';
 import {
   assignSlugs,
@@ -50,7 +50,7 @@ export class ProductImportService {
       r.explicitSlug ? [r.explicitSlug] : [],
     );
     const read = await this.db.withUser(ctx.userId, async (tx) => {
-      const store = await getPrimaryStoreInTx(tx, ctx.tenantId);
+      const store = await getStoreInTx(tx, ctx);
       if (!store)
         throw notFound(
           'This workspace does not have a store.',

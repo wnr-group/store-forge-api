@@ -130,7 +130,8 @@ export class ThemesRepository {
       insert into public.store_themes (tenant_id, store_id, theme_id, theme_version)
       values (${v.tenantId}, ${v.storeId}, ${v.themeId}, ${v.themeVersion})
       on conflict (store_id) do update
-        set theme_id = excluded.theme_id, theme_version = excluded.theme_version`);
+        set theme_id = excluded.theme_id, theme_version = excluded.theme_version,
+            selected_preset_id = null, selected_preset_version = null`);
   }
 
   // ---- templates -----------------------------------------------------------------------------------------------

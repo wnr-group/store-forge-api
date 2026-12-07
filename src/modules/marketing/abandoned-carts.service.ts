@@ -15,7 +15,7 @@ import {
   type DbTx,
 } from '../../database/database.service.js';
 import { safeTimeZone } from '../analytics/analytics.service.js';
-import { getPrimaryStoreInTx } from '../store/store.service.js';
+import { getStoreInTx } from '../store/store.service.js';
 import { CredentialsKeyError } from '../payments/credentials-key.js';
 import type {
   AbandonedCartDetailDto,
@@ -134,8 +134,8 @@ const cartsSql = (tenantId: string) => sql`
 export class AbandonedCartsService {
   constructor(private readonly db: DatabaseService) {}
 
-  private async timeZone(tx: DbTx, tenantId: string) {
-    const store = await getPrimaryStoreInTx(tx, tenantId);
+  private async timeZone(tx: DbTx, ctx: OrgContext) {
+    const store = await getStoreInTx(tx, ctx);
     return safeTimeZone(store?.timezone ?? 'UTC');
   }
 
@@ -151,7 +151,7 @@ export class AbandonedCartsService {
           sql`(x.email ilike ${likeTerm(q.search)} or x.customer_name ilike ${likeTerm(q.search)})`,
         );
       if (q.from || q.to) {
-        const tz = await this.timeZone(tx, ctx.tenantId);
+        const tz = await this.timeZone(tx, ctx);
         const range = resolveDayRange({ from: q.from, to: q.to }, tz, {
           defaultDays: 30,
           maxDays: 366,
@@ -187,7 +187,7 @@ export class AbandonedCartsService {
         ),
       )[0];
       if (!row) throw notFoundError();
-      const store = await getPrimaryStoreInTx(tx, ctx.tenantId);
+      const store = await getStoreInTx(tx, ctx);
       const items =
         typeof row.items === 'string'
           ? (JSON.parse(row.items) as Row['items'])
@@ -222,7 +222,7 @@ export class AbandonedCartsService {
     q: AbandonedCartSummaryQueryDto,
   ): Promise<AbandonedCartSummaryDto> {
     return this.db.withUser(ctx.userId, async (tx) => {
-      const tz = await this.timeZone(tx, ctx.tenantId);
+      const tz = await this.timeZone(tx, ctx);
       const range = resolveDayRange(q, tz);
       const r = rowsOf<{
         abandoned_count: number;
@@ -291,7 +291,7 @@ export class AbandonedCartsService {
       await tx.execute(sql`
         insert into public.tenant_marketing_settings (tenant_id, abandonment_threshold_minutes, recovery_link_days, updated_at, updated_by)
         values (${ctx.tenantId}::uuid, ${dto.abandonmentThresholdMinutes}, ${dto.recoveryLinkDays}, now(), ${ctx.userId}::uuid)
-        on conflict (tenant_id) do update set abandonment_threshold_minutes = ${dto.abandonmentThresholdMinutes},
+        on conflict (store_id) do update set abandonment_threshold_minutes = ${dto.abandonmentThresholdMinutes},
           recovery_link_days = ${dto.recoveryLinkDays}, updated_at = now(), updated_by = ${ctx.userId}::uuid`);
     });
     return this.settings(ctx);

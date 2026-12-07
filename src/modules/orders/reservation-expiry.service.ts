@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import { DatabaseService, rowsOf } from '../../database/database.service.js';
+import { runWithStoreScope } from '../../database/store-scope.js';
 import { NO_TENANT } from './checkout.service.js';
 import { lockOrder, transitionOrder } from './order-transitions.js';
 import { releaseReservations } from './stock-reservations.js';
@@ -23,21 +24,25 @@ export class ReservationExpiryService {
   constructor(private readonly db: DatabaseService) {}
 
   async expireDue(tenantLimit = 100): Promise<ExpiryResult> {
-    const tenants = await this.db.withCheckout(NO_TENANT, async (tx) =>
-      rowsOf<{ t: string }>(
+    // One STORE at a time: an expired order is cancelled and its stock returned inside its own store.
+    const stores = await this.db.withCheckout(NO_TENANT, async (tx) =>
+      rowsOf<{ tenant_id: string; store_id: string }>(
         await tx.execute(
-          sql`select public.tenants_with_expired_reservations(${tenantLimit}) as t`,
+          sql`select tenant_id, store_id from public.stores_with_expired_reservations(${tenantLimit})`,
         ),
-      ).map((r) => r.t),
+      ),
     );
+    const tenants = [...new Set(stores.map((s) => s.tenant_id))];
     const result: ExpiryResult = {
       tenants: tenants.length,
       orders: 0,
       failedTenants: 0,
     };
-    for (const tenantId of tenants) {
+    for (const { tenant_id: tenantId, store_id: storeId } of stores) {
       try {
-        result.orders += await this.expireTenant(tenantId);
+        result.orders += await runWithStoreScope({ tenantId, storeId }, () =>
+          this.expireTenant(tenantId),
+        );
       } catch (error) {
         // One tenant's problem must not stop the others; it is retried on the next run.
         result.failedTenants += 1;

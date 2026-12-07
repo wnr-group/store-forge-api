@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   pgTable,
@@ -37,6 +38,13 @@ export const stores = pgTable(
     status: text('status', { enum: STORE_STATUSES })
       .notNull()
       .default('active'),
+    /** Archiving is reversible and keeps every row. `status` is 'archived' while `archivedAt` is set; the old status is kept to restore it. */
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    archivedFromStatus: text('archived_from_status'),
+    /** When true and the primary custom domain is verified AND live, the generated address redirects to it (migration 0081). */
+    redirectToPrimaryDomain: boolean('redirect_to_primary_domain')
+      .notNull()
+      .default(false),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -87,7 +95,16 @@ export const stores = pgTable(
     check('stores_currency_check', sql`${t.currency} ~ '^[A-Z]{3}$'`),
     check(
       'stores_status_check',
-      sql`${t.status} in ('active', 'inactive', 'suspended')`,
+      sql`${t.status} in ('active', 'inactive', 'suspended', 'archived')`,
+    ),
+    check(
+      'stores_archived_check',
+      sql`(${t.status} = 'archived') = (${t.archivedAt} is not null) and (${t.status} = 'archived') = (${t.archivedFromStatus} is not null) and (${t.archivedFromStatus} is null or ${t.archivedFromStatus} in ('active', 'inactive'))`,
+    ),
+    index('stores_tenant_status_created_idx').on(
+      t.tenantId,
+      t.status,
+      t.createdAt,
     ),
     index('stores_tenant_id_idx').on(t.tenantId),
   ],

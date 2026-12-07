@@ -80,6 +80,7 @@ describe.skipIf(!migrationsAvailable)('subscription plans (e2e)', () => {
         'products',
         'staff_accounts',
         'orders_per_month',
+        'stores',
         'storage_bytes',
       ]);
     });

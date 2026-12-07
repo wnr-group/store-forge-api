@@ -62,6 +62,9 @@ const NAV: Child[] = [
  * Stride: a sportswear and activewear theme. White page, navy primary, yellow accent, indigo secondary, heavy slanted capitals,
  * pill controls, rounded 4:5 product cards, a sliding hero, a hover mega menu and a filter sidebar on listings.
  *
+ * Section colours (announcement bar, footer, promotion bands) are left unset on purpose: the storefront draws them from the theme
+ * colours, so a preset or a colour change in the editor restyles them. Do not hard-code a colour in a Stride section.
+ *
  * Everything written here is a neutral default the merchant replaces: no store name, no product names, no prices, no
  * reviews and no business facts. The hero art is original (stripes in the theme colours). Pictures, names, products and
  * collections always come from the store being shown. `brand.look: 'sport'` makes the storefront draw it with the Sport look.
@@ -341,8 +344,6 @@ export const stride: ThemeDefinition = {
             title: 'Bulk orders',
             highlightText: '',
             link: '/contact',
-            backgroundColor: '#272f86',
-            textColor: '#ffffff',
           },
           [
             ['h', heading('Supplying teams, shops and clubs.')],
@@ -417,15 +418,13 @@ export const stride: ThemeDefinition = {
         }),
       ],
     ]),
-    collection: collectionPage('classic', 4, 24, '#0d1033'),
+    collection: collectionPage('classic', 4, 24),
     group_header: headerGroup({
       menuAlignment: 'center',
       logoWidth: 150,
       nav: NAV,
     }),
     group_footer: footerGroup({
-      backgroundColor: '#0d1033',
-      textColor: '#ffffff',
       blurb: 'Activewear for every day.',
       columns: [
         {
@@ -447,10 +446,6 @@ export const stride: ThemeDefinition = {
         },
       ],
     }),
-    group_announcement: announcementGroup(
-      'New styles added every week',
-      '#0d1033',
-      '#ffffff',
-    ),
+    group_announcement: announcementGroup('New styles added every week'),
   },
 };

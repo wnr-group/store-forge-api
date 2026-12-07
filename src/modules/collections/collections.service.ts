@@ -18,7 +18,7 @@ import {
   templates,
   templateVersions,
 } from '../../database/schema/templates.js';
-import { getPrimaryStoreInTx } from '../store/store.service.js';
+import { getStoreInTx } from '../store/store.service.js';
 import {
   computeUsage,
   type CollectionUsage,
@@ -239,13 +239,13 @@ export class CollectionsService {
     return c;
   }
 
-  /** Draft and currently published document of every active template of the tenant's primary store. */
+  /** Draft and currently published document of every active template of the selected store (X-Store-Id, else the primary store). */
   private async templateSources(
     tx: DbTx,
-    tenantId: string,
+    ctx: OrgContext,
     lock: boolean,
   ): Promise<TemplateSource[]> {
-    const store = await getPrimaryStoreInTx(tx, tenantId);
+    const store = await getStoreInTx(tx, ctx);
     if (!store) return [];
     const q = tx
       .select({
@@ -265,7 +265,7 @@ export class CollectionsService {
       )
       .where(
         and(
-          eq(templates.tenantId, tenantId),
+          eq(templates.tenantId, ctx.tenantId),
           eq(templates.storeId, store.id),
           eq(templates.status, 'active'),
         ),
@@ -278,10 +278,7 @@ export class CollectionsService {
     return this.db.withUser(ctx.userId, (tx) =>
       mapErrors(async () => {
         const c = await this.requireCollection(tx, ctx.tenantId, id);
-        return computeUsage(
-          await this.templateSources(tx, ctx.tenantId, false),
-          c,
-        );
+        return computeUsage(await this.templateSources(tx, ctx, false), c);
       }),
     );
   }
@@ -296,7 +293,7 @@ export class CollectionsService {
       mapErrors(async () => {
         const c = await this.requireCollection(tx, ctx.tenantId, id);
         const current = computeUsage(
-          await this.templateSources(tx, ctx.tenantId, true),
+          await this.templateSources(tx, ctx, true),
           c,
         );
         const confirmed =

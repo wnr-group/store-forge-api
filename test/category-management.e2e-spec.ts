@@ -413,6 +413,14 @@ describe.skipIf(!migrationsAvailable)('category management, end to end', () => {
       const galaxy = await detail(prod['Samsung Galaxy']);
       const res = await pub(galaxy.slug).expect(200);
       expect(JSON.stringify(res.body.data)).toContain('Android');
+      // category_slug (migration 0078) names the same primary category as category_name
+      const androidSlug = (
+        await alice.get(`/categories/${chain[0].id}`).expect(200)
+      ).body.data.slug as string;
+      expect(res.body.data.product).toMatchObject({
+        category_name: 'Android',
+        category_slug: androidSlug,
+      });
       // create, update (legacy categoryId), duplicate, delete: as before
       const legacy = await mkProduct('Legacy Product', {
         categoryId: laptops.id,

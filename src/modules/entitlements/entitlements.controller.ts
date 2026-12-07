@@ -4,6 +4,7 @@ import { ApiEndpoint } from '../../common/decorators/api-endpoint.decorator.js';
 import {
   CurrentOrg,
   RequirePermission,
+  TenantWide,
 } from '../../common/decorators/decorators.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
 import { DatabaseService } from '../../database/database.service.js';
@@ -12,6 +13,7 @@ import { toEntitlementsDto } from './entitlements.mapper.js';
 import { EntitlementsService } from './entitlements.service.js';
 
 @ApiTags('entitlements')
+@TenantWide()
 @Controller('entitlements')
 export class EntitlementsController {
   constructor(

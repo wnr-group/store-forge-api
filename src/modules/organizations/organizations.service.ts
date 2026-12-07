@@ -42,7 +42,7 @@ export class OrganizationsService {
   async current(ctx: OrgContext): Promise<CurrentOrganizationDto> {
     const store = await this.db.withUser(ctx.userId, async (tx) => {
       const s = await getPrimaryStoreInTx(tx, ctx.tenantId);
-      return s ? toStoreDto(s, await hasMoneyData(tx, ctx.tenantId)) : null;
+      return s ? toStoreDto(s, await hasMoneyData(tx, s.id)) : null;
     });
     return {
       organization: {

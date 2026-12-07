@@ -7,6 +7,7 @@ import {
   OrgScoped,
   RequireExplicitOrganization,
   RequirePermission,
+  TenantWide,
 } from '../decorators/decorators.js';
 import type { AuthenticatedRequest } from '../interfaces/request-context.js';
 import {
@@ -67,9 +68,12 @@ const guard = new OrganizationContextGuard(new Reflector(), db);
 
 type Headers = Record<string, string | string[] | undefined>;
 
+/** Store-specific routes need a store named (X-Store-Id); the organization tests below name one so they test the organization only. */
+const STORE = randomUUID();
+
 function run(controller: new () => { handler(): void }, headers: Headers) {
   const request = {
-    headers,
+    headers: { 'x-store-id': STORE, ...headers },
     user: { id: 'user-1' },
   } as unknown as AuthenticatedRequest;
   const context = {
@@ -190,5 +194,51 @@ describe('OrganizationContextGuard: every other route is unchanged (AC-ORG-10)',
     const { result } = run(OrdinaryController, {});
     const error = await refusal(result);
     expect(error.code).toBe('NO_WORKSPACE');
+  });
+});
+
+describe('OrganizationContextGuard: the store must be named', () => {
+  class StoreRoute {
+    handler() {}
+  }
+  OrgScoped()(StoreRoute);
+  class WholeOrgRoute {
+    handler() {}
+  }
+  OrgScoped()(WholeOrgRoute);
+  TenantWide()(WholeOrgRoute);
+
+  beforeEach(() => {
+    vi.mocked(listActiveMemberships).mockResolvedValue([first]);
+  });
+
+  it('refuses a store-specific route with no store, and a blank one', async () => {
+    for (const headers of [
+      { 'x-store-id': undefined },
+      { 'x-store-id': '  ' },
+    ]) {
+      const { result } = run(StoreRoute, headers);
+      await expect(result).rejects.toMatchObject({ code: 'STORE_REQUIRED' });
+    }
+  });
+
+  it('answers 404 for a store id that is not an id, before anything is looked up', async () => {
+    const { result } = run(StoreRoute, { 'x-store-id': 'not-a-uuid' });
+    await expect(result).rejects.toMatchObject({ code: 'STORE_NOT_FOUND' });
+  });
+
+  it('passes the named store on, normalized, for the handler and the database to check', async () => {
+    const id = randomUUID();
+    const { request, result } = run(StoreRoute, {
+      'x-store-id': id.toUpperCase(),
+    });
+    await expect(result).resolves.toBe(true);
+    expect(request.org?.storeId).toBe(id);
+  });
+
+  it('needs no store on an organization-wide route', async () => {
+    const { request, result } = run(WholeOrgRoute, { 'x-store-id': undefined });
+    await expect(result).resolves.toBe(true);
+    expect(request.org?.storeId).toBeUndefined();
   });
 });

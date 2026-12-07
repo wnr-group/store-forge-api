@@ -1,7 +1,7 @@
 import { invalid, notFound } from '../../common/app.exception.js';
 import type { OrgContext } from '../../common/interfaces/request-context.js';
 import type { DbTx } from '../../database/database.service.js';
-import { getPrimaryStoreInTx } from '../store/store.service.js';
+import { getStoreInTx } from '../store/store.service.js';
 import type { DocumentIssue } from './validation/template-document.js';
 
 export const storeNotFound = () =>
@@ -13,9 +13,9 @@ export const themeNotFound = () =>
 export const templateNotFound = () =>
   notFound('That design could not be found.', 'TEMPLATE_NOT_FOUND');
 
-/** The organization's store, inside the caller's transaction. */
+/** The store the request is about (X-Store-Id, else the primary store), inside the caller's transaction. */
 export async function requireStore(tx: DbTx, ctx: OrgContext) {
-  const store = await getPrimaryStoreInTx(tx, ctx.tenantId);
+  const store = await getStoreInTx(tx, ctx);
   if (!store) throw storeNotFound();
   return store;
 }

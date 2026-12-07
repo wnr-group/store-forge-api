@@ -27,6 +27,11 @@ export interface OrgContext {
   role: MembershipRole;
   permissions: MemberPermissions;
   capabilities: MemberCapability[];
+  /**
+   * The store the caller explicitly selected (X-Store-Id), format-checked only. Store-specific code must resolve it through
+   * getStoreInTx / requireStore, which look it up inside the organization. Absent = the organization's primary store (legacy behaviour).
+   */
+  storeId?: string;
 }
 
 export type PlatformLevel = PlatformAdminRole;

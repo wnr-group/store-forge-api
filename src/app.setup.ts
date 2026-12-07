@@ -121,7 +121,12 @@ export function configureApp(app: INestApplication): void {
     origin: config.get('corsOrigins', { infer: true }),
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Authorization', 'Content-Type', 'X-Organization-Id'],
+    allowedHeaders: [
+      'Authorization',
+      'Content-Type',
+      'X-Organization-Id',
+      'X-Store-Id',
+    ],
     maxAge: 600,
   });
 

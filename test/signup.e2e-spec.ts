@@ -683,6 +683,44 @@ describe.skipIf(!migrationsAvailable)('self-service sign-up (e2e)', () => {
       });
     });
 
+    it('lets the self-service Owner add stores afterwards without a second tenant, owner or subscription', async () => {
+      const { client, id } = await newCustomer('Dev Rao');
+      await pay(client);
+      const created = await client
+        .post('/signup/store', { storeName: 'First Light' })
+        .expect(200);
+      const tenantId = created.body.data.tenantId as string;
+      const org = await as(t, id, tenantId);
+      const tenants = () => count('select count(*) n from tenants', []);
+      const members = () =>
+        count('select count(*) n from memberships where tenant_id = $1', [
+          tenantId,
+        ]);
+      const subs = () =>
+        count(
+          'select count(*) n from tenant_subscriptions where tenant_id = $1',
+          [tenantId],
+        );
+      const before = [await tenants(), await members(), await subs()];
+
+      const second = await org
+        .post('/stores', { name: 'Second Light' })
+        .expect(201);
+      expect(second.body.data.subdomain).toMatch(/^second-light-/);
+      expect([await tenants(), await members(), await subs()]).toEqual(before);
+
+      // Repeating the sign-up step still answers with the first store and creates nothing.
+      const again = await client
+        .post('/signup/store', { storeName: 'First Light' })
+        .expect(200);
+      expect(again.body.data).toMatchObject({ created: false, tenantId });
+      expect(
+        await count('select count(*) n from stores where tenant_id = $1', [
+          tenantId,
+        ]),
+      ).toBe(2);
+    });
+
     it('is idempotent: sending it twice, or at the same moment, creates one store', async () => {
       const { client, id } = await newCustomer();
       await pay(client);

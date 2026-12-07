@@ -157,7 +157,7 @@ export class CustomerAccountsService {
   ): Promise<CustomerSessionDto> {
     const store = await this.sessions.resolveStore(slug);
     // Failures must be SAVED (the attempt counter), so the transaction commits and the error is thrown after it.
-    const outcome = await this.db.withCheckout(store.tenantId, async (tx) => {
+    const outcome = await this.db.withCheckout(store, async (tx) => {
       const account = rowsOf<AccountRow>(
         await tx.execute(sql`
           select id, customer_id, email, full_name, phone, password_hash, failed_attempts, locked_until
@@ -213,7 +213,7 @@ export class CustomerAccountsService {
 
   async logout(slug: string, token: string | undefined): Promise<null> {
     const store = await this.sessions.resolveStore(slug);
-    await this.db.withCheckout(store.tenantId, (tx) =>
+    await this.db.withCheckout(store, (tx) =>
       this.sessions.revoke(tx, store.tenantId, token),
     );
     return null;
@@ -445,7 +445,7 @@ export class CustomerAccountsService {
     fn: (tx: DbTx, who: CustomerPrincipal) => Promise<T>,
   ): Promise<T> {
     const store = await this.sessions.resolveStore(slug);
-    return this.db.withCheckout(store.tenantId, async (tx) =>
+    return this.db.withCheckout(store, async (tx) =>
       fn(tx, await this.sessions.require(tx, store.tenantId, token)),
     );
   }
@@ -560,7 +560,7 @@ export class CustomerAccountsService {
       await tx.execute(sql`
         insert into public.customers (tenant_id, email, full_name, phone)
         values (${tenantId}::uuid, ${email}, ${fullName}, ${phone})
-        on conflict (tenant_id, lower(email)) do nothing
+        on conflict (store_id, lower(email)) do nothing
         returning id`),
     )[0];
     if (inserted) return inserted.id;

@@ -66,6 +66,8 @@ function sqlstate(error: unknown): string | undefined {
 
 interface Store {
   tenantId: string;
+  /** The one store this shopper's request is about: everything it reads or writes is pinned to it. */
+  storeId: string;
   currency: string;
 }
 
@@ -130,14 +132,18 @@ export class CheckoutService {
     const row = await this.db.withCheckout(
       NO_TENANT,
       async (tx) =>
-        rowsOf<{ tenant_id: string; currency: string }>(
+        rowsOf<{ tenant_id: string; currency: string; store_id: string }>(
           await tx.execute(
-            sql`select tenant_id, currency from public.get_checkout_store(${slug})`,
+            sql`select tenant_id, currency, store_id from public.get_checkout_store(${slug})`,
           ),
         )[0],
     );
     if (!row) throw notFound('Store not found.', 'STORE_NOT_FOUND');
-    return { tenantId: row.tenant_id, currency: row.currency };
+    return {
+      tenantId: row.tenant_id,
+      storeId: row.store_id,
+      currency: row.currency,
+    };
   }
 
   async placeOrder(
@@ -160,7 +166,7 @@ export class CheckoutService {
 
     // A repeat of a finished checkout is answered without asking any carrier anything.
     const { account, already } = await this.db.withCheckout(
-      store.tenantId,
+      store,
       async (tx) => {
         const principal =
           sessionToken === undefined
@@ -198,7 +204,7 @@ export class CheckoutService {
       })),
     });
     try {
-      const placed = await this.db.withCheckout(store.tenantId, (tx) =>
+      const placed = await this.db.withCheckout(store, (tx) =>
         this.place(tx, store, dto, idempotencyKey, prepared, account),
       );
       // After the order is saved, and never able to fail it.
@@ -217,7 +223,7 @@ export class CheckoutService {
           String((error as Error).cause ?? error),
         )
       ) {
-        return this.db.withCheckout(store.tenantId, async (tx) => {
+        return this.db.withCheckout(store, async (tx) => {
           const replay = await this.replay(tx, store.tenantId, idempotencyKey);
           if (!replay) throw error;
           return replay;
@@ -234,7 +240,7 @@ export class CheckoutService {
     token: string | undefined,
   ): Promise<PublicOrderDto> {
     const store = await this.resolveStore(slug);
-    return this.db.withCheckout(store.tenantId, async (tx) => {
+    return this.db.withCheckout(store, async (tx) => {
       const order = await this.findByToken(
         tx,
         store.tenantId,
@@ -252,7 +258,7 @@ export class CheckoutService {
     token: string | undefined,
   ): Promise<PublicOrderDto> {
     const store = await this.resolveStore(slug);
-    return this.db.withCheckout(store.tenantId, async (tx) => {
+    return this.db.withCheckout(store, async (tx) => {
       const order = await this.findByToken(
         tx,
         store.tenantId,
@@ -461,7 +467,7 @@ export class CheckoutService {
     const orderNumber = rowsOf<{ last_number: number }>(
       await tx.execute(sql`
         insert into public.tenant_order_counters (tenant_id, last_number) values (${tenantId}::uuid, 1)
-        on conflict (tenant_id) do update set last_number = public.tenant_order_counters.last_number + 1
+        on conflict (store_id) do update set last_number = public.tenant_order_counters.last_number + 1
         returning last_number`),
     )[0].last_number;
     const cod = dto.paymentMethod === 'cod';
@@ -627,7 +633,7 @@ export class CheckoutService {
       await tx.execute(sql`
         insert into public.customers (tenant_id, email, full_name, phone)
         values (${tenantId}::uuid, ${dto.customer.email}, ${dto.customer.fullName}, ${dto.customer.phone})
-        on conflict (tenant_id, lower(email)) do nothing
+        on conflict (store_id, lower(email)) do nothing
         returning id`),
     )[0];
     if (inserted) return inserted.id;

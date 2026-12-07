@@ -66,7 +66,7 @@ export class CheckoutPaymentsController {
     if (!Number.isSafeInteger(value) || value < 0)
       throw invalid('Invalid order value.');
     const store = await this.checkout.resolveStore(slug.toLowerCase());
-    const o = await this.db.withCheckout(store.tenantId, (tx) =>
+    const o = await this.db.withCheckout(store, (tx) =>
       this.policy.options(tx, store.tenantId, value),
     );
     return {

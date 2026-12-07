@@ -141,13 +141,33 @@ export class FakeStorage {
   async createUploadTargets(
     _token: string,
     folder: string,
-    files: { type: string }[],
+    files: { type: string; width?: number }[],
   ) {
-    return files.map((f, i) => ({
-      path: `${folder}/${i}.png`,
-      token: `t${i}-${f.type}`,
-      signedUrl: `http://storage.test/${folder}/${i}.png`,
-    }));
+    const { newVariantObjectNames } =
+      await import('../../src/modules/storage/storage-paths.js');
+    return files.map((f, i) => {
+      // Requests with a width class get the real variant names (validation is covered by the StorageService unit tests).
+      const names =
+        f.width === undefined ? null : newVariantObjectNames(f.type, f.width);
+      if (!names)
+        return {
+          path: `${folder}/${i}.png`,
+          token: `t${i}-${f.type}`,
+          signedUrl: `http://storage.test/${folder}/${i}.png`,
+        };
+      return {
+        path: `${folder}/${names.main}`,
+        token: `t${i}-${f.type}`,
+        signedUrl: `http://storage.test/${folder}/${names.main}`,
+        width: f.width,
+        variants: names.variants.map((v) => ({
+          width: v.width,
+          path: `${folder}/${v.name}`,
+          token: `t${i}-${v.width}`,
+          signedUrl: `http://storage.test/${folder}/${v.name}`,
+        })),
+      };
+    });
   }
 
   async verifyObjects(_token: string, folder: string, paths: string[]) {
@@ -287,16 +307,48 @@ export async function createTestApp(db: TestDb): Promise<TestApp> {
   return { app, db, authAdmin, storage, authClient, close: () => app.close() };
 }
 
-/** A tiny authenticated client: `as(t, userId, orgId?).get('/products')`. */
+const UUID_FORMAT =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The store the dashboard would work in for this person: their first store that is not archived (in `orgId` when it is a valid id). */
+export async function defaultStoreFor(
+  t: TestApp,
+  userId: string,
+  orgId?: string,
+): Promise<string | undefined> {
+  return (
+    await t.db.asOwner((pg) =>
+      pg.query<{ id: string }>(
+        `select s.id from stores s join memberships m on m.tenant_id = s.tenant_id
+         where m.user_id = $1 and ($2::uuid is null or s.tenant_id = $2) and s.status <> 'archived'
+         order by m.created_at, s.created_at, s.id limit 1`,
+        [userId, orgId && UUID_FORMAT.test(orgId) ? orgId : null],
+      ),
+    )
+  ).rows[0]?.id;
+}
+
+/**
+ * A tiny authenticated client: `as(t, userId, orgId?).get('/products')`.
+ *
+ * Like the real dashboard it names the store on every request (X-Store-Id): by default the person's first store that is not archived
+ * (in `orgId`, or in their first organization). Pass `store` to name another one, or `store: null` to send none (store-specific routes
+ * then answer 400 STORE_REQUIRED). A test can still override it per request with `.set('X-Store-Id', ...)`.
+ */
 export async function as(
   t: TestApp,
   userId: string,
   orgId?: string,
-  options: { ip?: string } = {},
+  options: { ip?: string; store?: string | null } = {},
 ) {
   const token = await signToken(userId);
   const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
   if (orgId) headers['X-Organization-Id'] = orgId;
+  const store =
+    options.store === undefined
+      ? await defaultStoreFor(t, userId, orgId)
+      : options.store;
+  if (store) headers['X-Store-Id'] = store;
   const http = () => t.app.getHttpServer();
   const withHeaders = (r: request.Test) =>
     r.set({ ...headers, 'X-Forwarded-For': options.ip ?? randomIp() });

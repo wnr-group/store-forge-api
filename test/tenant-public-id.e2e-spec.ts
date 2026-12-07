@@ -280,7 +280,12 @@ describe.skipIf(!migrationsAvailable)('tenant public id (e2e)', () => {
       const ok = await anonymous(t)
         .get(`/public/hosts/alpha-shop-${pubA}`)
         .expect(200);
-      expect(ok.body.data).toEqual({ slug: 'alpha-shop', publicId: pubA });
+      // redirectDomain is null unless the store turned on the redirect to a verified, live primary domain (see stores.e2e-spec.ts).
+      expect(ok.body.data).toEqual({
+        slug: 'alpha-shop',
+        publicId: pubA,
+        redirectDomain: null,
+      });
       // Another tenant's id, a made-up id, the bare slug (older format) and junk all look the same: not found.
       for (const label of [
         `alpha-shop-${pubB}`,
