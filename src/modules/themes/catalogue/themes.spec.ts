@@ -80,6 +80,119 @@ describe('theme catalogue', () => {
     });
   }
 
+  describe('About and Contact pages', () => {
+    type Node = {
+      type: string;
+      settings: Record<string, unknown>;
+      blocks: Record<string, Node>;
+    };
+    const pagesOf = (t: (typeof THEME_CATALOGUE)[number]) =>
+      (
+        t.documents.theme_settings as unknown as {
+          settings: { pages?: Record<string, unknown> };
+        }
+      ).settings.pages ?? {};
+    const walk = (n: Node, visit: (n: Node) => void) => {
+      visit(n);
+      for (const child of Object.values(n.blocks ?? {})) walk(child, visit);
+    };
+    const nodesOf = (doc: unknown): Node[] => {
+      const out: Node[] = [];
+      for (const section of Object.values(
+        (doc as { sections: Record<string, Node> }).sections,
+      ))
+        walk(section, (n) => out.push(n));
+      return out;
+    };
+
+    it('gives every theme both pages, because every header and footer links to /about and /contact', () => {
+      for (const theme of THEME_CATALOGUE) {
+        const pages = pagesOf(theme);
+        expect(Object.keys(pages).sort(), theme.slug).toEqual([
+          'about',
+          'contact',
+        ]);
+      }
+    });
+
+    // The six themes that share one page builder; Maison, Marketplace and Stride have hand-built pages of their own.
+    const BUILT = THEME_CATALOGUE.filter((t) =>
+      ['atelier', 'voltage', 'lumiere', 'haven', 'freshly', 'plain'].includes(
+        t.slug,
+      ),
+    );
+
+    it('opens every page with a heading and ends it with a closing banner', () => {
+      for (const theme of BUILT)
+        for (const key of ['about', 'contact'] as const) {
+          const doc = pagesOf(theme)[key] as {
+            order: string[];
+            sections: Record<string, Node>;
+          };
+          const first = doc.sections[doc.order[0]!]!;
+          const heading =
+            first.settings.heading ??
+            Object.values(first.blocks).find((b) => b.type === 'heading')
+              ?.settings.text;
+          expect(String(heading ?? ''), `${theme.slug} ${key}`).not.toBe('');
+          const last = doc.sections[doc.order[doc.order.length - 1]!]!;
+          expect(last.type, `${theme.slug} ${key}`).toBe('promotional-banner');
+        }
+    });
+
+    it('is unique to each theme: no shared wording, and only its own pictures', () => {
+      for (const key of ['about', 'contact'] as const) {
+        const texts = THEME_CATALOGUE.map((t) =>
+          JSON.stringify(pagesOf(t)[key]),
+        );
+        expect(new Set(texts).size, key).toBe(THEME_CATALOGUE.length);
+      }
+      for (const theme of THEME_CATALOGUE)
+        for (const key of ['about', 'contact'] as const)
+          for (const n of nodesOf(pagesOf(theme)[key])) {
+            const image = n.settings.image as { asset?: string } | undefined;
+            if (image?.asset)
+              expect(
+                image.asset.startsWith(`${theme.slug}/`),
+                `${theme.slug} ${key}`,
+              ).toBe(true);
+          }
+    });
+
+    it('only links to the shop, the other page or an e-mail address (the six built themes)', () => {
+      const allowed =
+        /^(\/collections|\/contact|\/about|mailto:[^\s]+@[^\s]+)$/;
+      for (const theme of BUILT)
+        for (const key of ['about', 'contact'] as const)
+          for (const n of nodesOf(pagesOf(theme)[key]))
+            for (const field of ['link', 'ctaLink'])
+              if (typeof n.settings[field] === 'string')
+                expect(n.settings[field], `${theme.slug} ${key}`).toMatch(
+                  allowed,
+                );
+    });
+
+    it('keeps each theme document inside the size limit and every block id unique per page', () => {
+      for (const theme of THEME_CATALOGUE) {
+        expect(
+          Buffer.byteLength(JSON.stringify(theme.documents.theme_settings)),
+          theme.slug,
+        ).toBeLessThan(262_144);
+        for (const key of ['about', 'contact'] as const) {
+          const ids: string[] = [];
+          const doc = pagesOf(theme)[key] as { sections: Record<string, Node> };
+          for (const [sid, section] of Object.entries(doc.sections)) {
+            ids.push(sid);
+            walk(section, (n) => {
+              for (const bid of Object.keys(n.blocks ?? {})) ids.push(bid);
+            });
+          }
+          expect(new Set(ids).size, `${theme.slug} ${key}`).toBe(ids.length);
+        }
+      }
+    });
+  });
+
   it('gives each theme a distinct design, not a recoloured copy', () => {
     const signature = (t: (typeof THEME_CATALOGUE)[number]) =>
       JSON.stringify(
