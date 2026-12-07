@@ -1,12 +1,14 @@
 # Webhooks setup
 
-StoreForge receives three kinds of webhooks. `API_HOST` below is the public https address of the deployed API.
+StoreForge receives three kinds of webhooks. `API_HOST` below is the public https address of the deployed API **including its prefix**, which is `/api/v1` unless `API_PREFIX` is changed.
+For example `https://your-api.vercel.app/api/v1`. It is the same value the dashboard uses as `API_BASE_URL`. The Payments page shows only the
+ending (`/webhooks/razorpay/<id>`), so put `API_HOST` in front of it.
 
 | Webhook | Who sets it up | Address |
 |---|---|---|
-| Store payments (Razorpay) | Each store owner, in their own Razorpay account | `https://API_HOST/webhooks/razorpay/<tenantPublicId>` |
-| Platform billing (Razorpay) | The platform team, once | `https://API_HOST/webhooks/billing/razorpay` |
-| Courier tracking (optional) | The store, if the courier can push updates | `https://API_HOST/webhooks/carriers/<providerCode>` |
+| Store payments (Razorpay) | Each store owner, in their own Razorpay account | `API_HOST/webhooks/razorpay/<tenantPublicId>` |
+| Platform billing (Razorpay) | The platform team, once | `API_HOST/webhooks/billing/razorpay` |
+| Courier tracking (optional) | The store, if the courier can push updates | `API_HOST/webhooks/carriers/<providerCode>` |
 
 Every address is public, so security is the signature check, not the address. Each event is stored once and handled once: a redelivery
 answers 200 and does nothing.
@@ -17,7 +19,7 @@ Each store collects payments in its own Razorpay account and signs with its own 
 
 1. In the dashboard open **Payments** and enter the Razorpay **Key ID**, **Key Secret** and a **Webhook Secret**. The secret is any 8 to
    128 visible characters with no spaces. You choose it, and the same value goes into Razorpay.
-2. Copy the webhook address shown on the Payments page. It is `https://API_HOST/webhooks/razorpay/<tenantPublicId>` (the store's public id is
+2. Copy the webhook address shown on the Payments page. It is `API_HOST/webhooks/razorpay/<tenantPublicId>` (the store's public id is
    part of the path).
 3. In that store's Razorpay dashboard open **Settings > Webhooks > Add new webhook**. Paste the address and the same secret.
 4. Turn on these events: `payment.captured`, `order.paid`, `payment.authorized`, `payment.failed`, `refund.created`, `refund.processed`,
@@ -38,7 +40,7 @@ StoreForge's own Razorpay account collects plan payments from stores (including 
    | `RAZORPAY_PLATFORM_WEBHOOK_SECRET` | at least 16 characters |
 
 2. In the platform's Razorpay dashboard open **Settings > Webhooks > Add new webhook**.
-   - URL: `https://API_HOST/webhooks/billing/razorpay`
+   - URL: `API_HOST/webhooks/billing/razorpay`
    - Secret: the same value as `RAZORPAY_PLATFORM_WEBHOOK_SECRET`
    - Events: `payment.captured`, `order.paid`, `payment.authorized`, `payment.failed`, `refund.created`, `refund.processed`, `refund.failed`
 3. Restart the API.
@@ -48,7 +50,7 @@ cannot upgrade. See `PLATFORM_BILLING.md`.
 
 ## 3. Courier tracking (optional)
 
-Give the courier `https://API_HOST/webhooks/carriers/<providerCode>` (for example `delhivery`). An unknown code answers 404. The body is only
+Give the courier `API_HOST/webhooks/carriers/<providerCode>` (for example `delhivery`). An unknown code answers 404. The body is only
 used to find which parcels it mentions; the API then asks the courier directly with the store's saved credentials. See
 `SHIPPING_INTEGRATIONS.md`.
 
@@ -64,4 +66,4 @@ Call these from a scheduler with the header `Authorization: Bearer <CRON_SECRET>
 
 ## Testing on a laptop
 
-Razorpay cannot reach `localhost`. Start a tunnel (for example `ngrok http 3000`) and use its https address as `API_HOST`.
+Razorpay cannot reach `localhost`. Start a tunnel (for example `ngrok http 3000`) and use its https address plus `/api/v1` as `API_HOST`.
