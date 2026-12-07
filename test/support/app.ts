@@ -141,13 +141,33 @@ export class FakeStorage {
   async createUploadTargets(
     _token: string,
     folder: string,
-    files: { type: string }[],
+    files: { type: string; width?: number }[],
   ) {
-    return files.map((f, i) => ({
-      path: `${folder}/${i}.png`,
-      token: `t${i}-${f.type}`,
-      signedUrl: `http://storage.test/${folder}/${i}.png`,
-    }));
+    const { newVariantObjectNames } =
+      await import('../../src/modules/storage/storage-paths.js');
+    return files.map((f, i) => {
+      // Requests with a width class get the real variant names (validation is covered by the StorageService unit tests).
+      const names =
+        f.width === undefined ? null : newVariantObjectNames(f.type, f.width);
+      if (!names)
+        return {
+          path: `${folder}/${i}.png`,
+          token: `t${i}-${f.type}`,
+          signedUrl: `http://storage.test/${folder}/${i}.png`,
+        };
+      return {
+        path: `${folder}/${names.main}`,
+        token: `t${i}-${f.type}`,
+        signedUrl: `http://storage.test/${folder}/${names.main}`,
+        width: f.width,
+        variants: names.variants.map((v) => ({
+          width: v.width,
+          path: `${folder}/${v.name}`,
+          token: `t${i}-${v.width}`,
+          signedUrl: `http://storage.test/${folder}/${v.name}`,
+        })),
+      };
+    });
   }
 
   async verifyObjects(_token: string, folder: string, paths: string[]) {

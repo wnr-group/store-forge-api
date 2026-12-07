@@ -646,8 +646,9 @@ describe.skipIf(!migrationsAvailable)(
         // 219 adds the seven theme preset routes (presets list and read, store theme configuration, preview, apply-preset, configuration draft, public storefront theme);
         // 234 adds multi-store management: nine /stores routes (list, usage, slug availability, by address, create, read, edit, archive, restore),
         // five store domain routes (list, add, set primary, remove, verify) and the public custom domain lookup;
-        // 236 adds the two store member routes (who may work in a store, choose who may).
-        expect(ops.length - payments.length - orderRoutes.length).toBe(236);
+        // 236 adds the two store member routes (who may work in a store, choose who may);
+        // 237 adds POST /uploads/discard (cleans up unsaved uploads, image variants included).
+        expect(ops.length - payments.length - orderRoutes.length).toBe(237);
         expect(payments.sort()).toEqual([
           'delete /api/v1/payments/razorpay',
           'get /api/v1/payments/cod',

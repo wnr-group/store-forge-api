@@ -1,11 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
+import { invalid } from '../../common/app.exception.js';
 import type { AuthUser } from '../../common/interfaces/request-context.js';
 import {
   DatabaseService,
   rowsOf,
   type DbTx,
 } from '../../database/database.service.js';
+import {
+  parseVariantPath,
+  requiredVariantPaths,
+  variantFamilyPaths,
+  variantMimeType,
+} from './storage-paths.js';
 import { StorageService, type VerifiedObject } from './storage.service.js';
 
 type Executor = { execute: DbTx['execute'] };
@@ -55,8 +62,23 @@ export class StorageReferencesService {
     folder: string,
     paths: string[],
   ): Promise<VerifiedObject[]> {
-    await this.lockStoragePaths(tx, paths);
-    return this.storage.verifyObjects(token, folder, paths);
+    // A main file with a width marker is only complete with every smaller variant next to it: check those too, so an
+    // image whose variant upload failed can never be saved. Paths without a marker need nothing extra.
+    const required = [...new Set(paths.flatMap(requiredVariantPaths))].filter(
+      (p) => !paths.includes(p),
+    );
+    await this.lockStoragePaths(tx, [...paths, ...required]);
+    const verified = await this.storage.verifyObjects(token, folder, [
+      ...paths,
+      ...required,
+    ]);
+    const byPath = new Map(verified.map((o) => [o.path, o]));
+    for (const p of [...paths, ...required]) {
+      const v = parseVariantPath(p);
+      if (v && byPath.get(p)?.mimeType !== variantMimeType(v.ext))
+        throw invalid('An uploaded image is not the type its name says.');
+    }
+    return verified.slice(0, paths.length);
   }
 
   /** The subset of `paths` that something in this tenant still references. Tenant-filtered on every table. */
@@ -97,23 +119,28 @@ export class StorageReferencesService {
     user: AuthUser,
     tenantId: string,
     paths: string[],
-  ): Promise<void> {
+  ): Promise<string[]> {
     const prefix = `${tenantId}/`;
     const candidates = [...new Set(paths)].filter(
       (p) => p.startsWith(prefix) && !p.includes('..'),
     );
-    if (candidates.length === 0) return;
-    await this.db.withUser(user.id, async (tx) => {
-      await this.lockStoragePaths(tx, candidates);
-      const referenced = await this.findReferencedPaths(
-        tx,
-        tenantId,
-        candidates,
-      );
-      await this.storage.removeObjects(
-        user.token,
-        candidates.filter((p) => !referenced.has(p)),
-      );
+    if (candidates.length === 0) return [];
+    // Removing a main file takes its smaller variants with it. Every width of the same image (its "family") is locked
+    // and reference-checked, so a file is kept when it is referenced itself OR is a variant a referenced main file
+    // still needs. Paths without a width marker are their own family: for them this is exactly the old behaviour.
+    const family = [...new Set(candidates.flatMap(variantFamilyPaths))];
+    const removable = [
+      ...new Set(candidates.flatMap((p) => [p, ...requiredVariantPaths(p)])),
+    ];
+    return this.db.withUser(user.id, async (tx) => {
+      await this.lockStoragePaths(tx, family);
+      const referenced = await this.findReferencedPaths(tx, tenantId, family);
+      const keep = new Set<string>();
+      for (const r of referenced)
+        for (const p of [r, ...requiredVariantPaths(r)]) keep.add(p);
+      const remove = removable.filter((p) => !keep.has(p));
+      await this.storage.removeObjects(user.token, remove);
+      return remove;
     });
   }
 }
