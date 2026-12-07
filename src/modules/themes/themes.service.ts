@@ -20,6 +20,7 @@ import type {
   ThemeListQueryDto,
   ThemeSummaryDto,
 } from './themes.dto.js';
+import { ReleasesRepository } from './releases.repository.js';
 import { ThemesRepository } from './themes.repository.js';
 import {
   issuesToFieldErrors,
@@ -47,6 +48,7 @@ export class ThemesService {
   constructor(
     private readonly db: DatabaseService,
     private readonly repo: ThemesRepository,
+    private readonly releases: ReleasesRepository,
   ) {}
 
   /** The catalogue is global: every tenant sees the same published themes, one page at a time. */
@@ -181,6 +183,8 @@ export class ThemesService {
           themeId: theme.id,
           themeVersion: theme.version,
         });
+        // The drafts no longer come from a restored version.
+        await this.releases.clearPending(tx, ctx.tenantId, store.id);
         return {
           theme: toSummary(theme, theme.id),
           draftsWritten: written,

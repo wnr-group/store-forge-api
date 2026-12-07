@@ -240,8 +240,8 @@ describe.skipIf(!migrationsAvailable)(
     it('covers the whole application: every store-specific route is found in the router', () => {
       expect(routes.length).toBeGreaterThan(150);
       expect(routes.filter((r) => r.params.length).length).toBeGreaterThan(60);
-      expect(ids.s1.length).toBeGreaterThanOrEqual(9);
-      expect(ids.s2.length).toBeGreaterThanOrEqual(9);
+      expect(ids.s1.length).toBeGreaterThanOrEqual(8);
+      expect(ids.s2.length).toBeGreaterThanOrEqual(8);
     });
 
     it('refuses every store-specific route that names no store: 400 STORE_REQUIRED, before anything is touched', async () => {

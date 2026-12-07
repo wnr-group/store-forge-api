@@ -180,3 +180,94 @@ export type Template = typeof templates.$inferSelect;
 export type TemplateVersion = typeof templateVersions.$inferSelect;
 export type Theme = typeof themes.$inferSelect;
 export type StoreTheme = typeof storeThemes.$inferSelect;
+
+/**
+ * Theme version history, migration 0090. A release is an immutable snapshot of the whole live theme at one publish: its manifest
+ * lists the live version of every page and shared part (pointing at the insert-only `template_versions`), the applied theme and a
+ * copy of every product's published design settings. Insert-only; numbers and the publisher are set by a trigger.
+ */
+export const THEME_RELEASE_SOURCES = [
+  'publish',
+  'restore',
+  'migration',
+] as const;
+export type ThemeReleaseSource = (typeof THEME_RELEASE_SOURCES)[number];
+
+export type ThemeReleaseManifest = {
+  schemaVersion: 1;
+  /** Every active page and shared part, by template id, with the version that was live. */
+  templates: Record<
+    string,
+    {
+      kind: string;
+      name: string;
+      isDefault: boolean;
+      versionId: string;
+      versionNumber: number;
+    }
+  >;
+  theme?: {
+    themeId: string;
+    themeVersion: number;
+    presetId: string | null;
+    presetVersion: number | null;
+  } | null;
+  /** Published design settings of customized products, by product id (kept for the record; restoring them is not offered yet). */
+  presentations?: Record<string, Record<string, unknown>>;
+  presentationsTruncated?: boolean;
+};
+
+export const themeReleases = pgTable(
+  'theme_releases',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tenantId: uuid('tenant_id').notNull(),
+    storeId: uuid('store_id').notNull(),
+    /** Assigned by a trigger (strictly increasing per store). */
+    releaseNumber: integer('release_number').notNull(),
+    source: text('source', { enum: THEME_RELEASE_SOURCES }).notNull(),
+    restoredFrom: uuid('restored_from'),
+    label: text('label'),
+    manifest: jsonb('manifest').$type<ThemeReleaseManifest>().notNull(),
+    /** Set by a trigger from the signed-in user. */
+    publishedBy: uuid('published_by'),
+    publishedAt: timestamp('published_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index('theme_releases_store_number_idx').on(
+      t.storeId,
+      sql`${t.releaseNumber} DESC`,
+    ),
+  ],
+).enableRLS();
+
+/** The draft a restore replaced, kept so unpublished work is never lost. Insert-only. */
+export const themeDraftBackups = pgTable('theme_draft_backups', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  tenantId: uuid('tenant_id').notNull(),
+  storeId: uuid('store_id').notNull(),
+  templateId: uuid('template_id').notNull(),
+  document: jsonb('document').$type<Record<string, unknown>>().notNull(),
+  revision: integer('revision').notNull(),
+  reason: text('reason', { enum: ['restore'] }).notNull(),
+  releaseId: uuid('release_id'),
+  createdBy: uuid('created_by'),
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+}).enableRLS();
+
+/** Which release the store's current draft was restored from, until the next theme publish. One row per store. */
+export const themePendingRestores = pgTable('theme_pending_restores', {
+  storeId: uuid('store_id').primaryKey(),
+  tenantId: uuid('tenant_id').notNull(),
+  releaseId: uuid('release_id').notNull(),
+  restoredBy: uuid('restored_by'),
+  restoredAt: timestamp('restored_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+}).enableRLS();
+
+export type ThemeRelease = typeof themeReleases.$inferSelect;

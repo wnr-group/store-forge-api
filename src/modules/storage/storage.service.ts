@@ -193,6 +193,32 @@ export class StorageService {
     });
   }
 
+  /**
+   * Which of these stored paths (`<folder>/<file>`) are not in the bucket. Best effort, for a warning only: at most 60 paths are
+   * looked at, and a lookup that fails counts as "present", so storage trouble never blocks the caller or shows a false alarm.
+   */
+  async findMissing(token: string, paths: string[]): Promise<string[]> {
+    const bucket = this.clientFor(token).storage.from(PRODUCT_BUCKET);
+    const missing: string[] = [];
+    for (const path of [...new Set(paths)].slice(0, 60)) {
+      const cut = path.lastIndexOf('/');
+      if (cut <= 0 || cut === path.length - 1) continue;
+      try {
+        if (
+          !(await this.findObject(
+            bucket,
+            path.slice(0, cut),
+            path.slice(cut + 1),
+          ))
+        )
+          missing.push(path);
+      } catch {
+        // Could not check: do not warn.
+      }
+    }
+    return missing;
+  }
+
   /** Type and size of the object `name` directly inside `folder`, or null when it is missing or incomplete. */
   private async findObject(
     bucket: ReturnType<SupabaseClient['storage']['from']>,
