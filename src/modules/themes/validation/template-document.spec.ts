@@ -26,6 +26,40 @@ const page = (sections: Record<string, unknown>, order?: string[]) => ({
 });
 
 describe('validateTemplateDocument', () => {
+  it('accepts a header with every logo setting, and refuses a non-hex value under a colour key', () => {
+    const logo = {
+      logoType: 'text',
+      logoText: 'Apex Atelier',
+      logoFont: 'jost',
+      logoSize: 'large',
+      logoWeight: '600',
+      logoSpacing: 'wide',
+      logoCase: 'uppercase',
+      logoTint: 'custom',
+      logoColor: '#112233',
+      logoWidth: 140,
+      logoAlign: 'center',
+      logoOffsetY: -4,
+      logoSymbolSide: 'right',
+      logoGap: 20,
+      logoBox: 'filled',
+      logoBoxColor: '#102a43',
+      logoBadge: '®',
+    };
+    const doc = (settings: Record<string, unknown>) =>
+      page({ head: node('header', settings) });
+    expect(
+      validateTemplateDocument(doc(logo), ctx('group_header')),
+    ).toEqual([]);
+    // Any text under a key containing "color" must be a hex colour, so a setting holding a mode must not be named like that.
+    expect(
+      validateTemplateDocument(
+        doc({ ...logo, logoColorMode: 'custom' }),
+        ctx('group_header'),
+      ),
+    ).not.toEqual([]);
+  });
+
   it('accepts a well-formed page', () => {
     const doc = page({
       hero: node('hero', {
