@@ -4,7 +4,10 @@ import { Throttle } from '@nestjs/throttler';
 import { ApiEndpoint } from '../../common/decorators/api-endpoint.decorator.js';
 import { CurrentUser } from '../../common/decorators/decorators.js';
 import type { AuthUser } from '../../common/interfaces/request-context.js';
-import { VerifyPaymentDto } from '../billing/billing.dto.js';
+import {
+  VerifyPaymentDto,
+  VerifySubscriptionDto,
+} from '../billing/billing.dto.js';
 import {
   CreateStoreDto,
   SignupCheckoutDto,
@@ -46,7 +49,7 @@ export class SignupController {
   @ApiEndpoint({
     summary: 'Choose a plan and start paying',
     description:
-      'Starts (or resumes) the purchase of a published plan. The price is worked out on the server from the plan and the current tax settings. The answer holds what Razorpay Checkout needs (the order id and the public key id). Calling it again after a failed or abandoned payment returns the same order, so a retry needs no new account. A free plan needs no payment: the answer has `state: store_required` and no `payment`.',
+      'Starts (or resumes) the purchase of a published plan. The price is worked out on the server from the plan and the current tax settings. For a paid plan the answer holds `subscription`: what Razorpay Checkout needs to let the customer authorize automatic recurring payments (the first regular charge waits for the end of a free trial when the plan has one). An order started before automatic renewal existed is still returned as `payment`. Nothing is charged by this call and no organization is created until Razorpay confirms the authorization. Calling it again after a failed or abandoned payment returns the same order, so a retry needs no new account. A free plan needs no payment: the answer has `state: store_required` and no `payment`.',
     auth: 'jwt',
     body: StartCheckoutDto,
     response: SignupCheckoutDto,
@@ -72,6 +75,26 @@ export class SignupController {
   })
   verify(@CurrentUser() user: AuthUser, @Body() dto: VerifyPaymentDto) {
     return this.signup.verifyPayment(user, dto);
+  }
+
+  @Post('verify-subscription')
+  @HttpCode(200)
+  @Throttle(LIMIT)
+  @ApiEndpoint({
+    summary: 'Confirm the recurring-payment authorization',
+    description:
+      "Hands Razorpay Checkout's three values to the server. It checks the signature and asks Razorpay itself for the subscription before recording anything. The store step opens (`ready: true`) only once Razorpay shows the authorization (a free trial) or the first charge (no trial): the browser saying 'success' proves nothing, and Razorpay's signed webhook reaches the same result if the browser never returns. Idempotent.",
+    auth: 'jwt',
+    body: VerifySubscriptionDto,
+    response: SignupPaymentVerifiedDto,
+    message: 'Authorization confirmed successfully',
+    errors: [400, 404, 429, 503],
+  })
+  verifySubscription(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: VerifySubscriptionDto,
+  ) {
+    return this.signup.verifySubscription(user, dto);
   }
 
   @Post('store')

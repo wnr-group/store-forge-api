@@ -8,7 +8,9 @@ import {
   type RazorpayCredentials,
   type RazorpayOrder,
   type RazorpayPayment,
+  type RazorpayPlan,
   type RazorpayRefund,
+  type RazorpaySubscription,
 } from '../payments/razorpay.client.js';
 
 const unavailable = (message: string, code = 'BILLING_PAYMENTS_UNAVAILABLE') =>
@@ -137,6 +139,56 @@ export class PlatformRazorpayService {
   async fetchRefunds(paymentId: string): Promise<RazorpayRefund[]> {
     try {
       return await this.client.fetchRefunds(this.credentials(), paymentId);
+    } catch (e) {
+      return this.fail(e);
+    }
+  }
+
+  async createPlan(input: {
+    period: 'monthly' | 'yearly';
+    amountMinor: number;
+    currency: string;
+    name: string;
+    notes?: Record<string, string>;
+  }): Promise<RazorpayPlan> {
+    try {
+      return await this.client.createPlan(this.credentials(), input);
+    } catch (e) {
+      return this.fail(e);
+    }
+  }
+
+  async createSubscription(input: {
+    planId: string;
+    totalCount: number;
+    startAt?: number;
+    notes?: Record<string, string>;
+  }): Promise<RazorpaySubscription> {
+    try {
+      return await this.client.createSubscription(this.credentials(), input);
+    } catch (e) {
+      return this.fail(e);
+    }
+  }
+
+  async fetchSubscription(id: string): Promise<RazorpaySubscription> {
+    try {
+      return await this.client.fetchSubscription(this.credentials(), id);
+    } catch (e) {
+      return this.fail(e);
+    }
+  }
+
+  async cancelSubscription(
+    id: string,
+    atCycleEnd: boolean,
+  ): Promise<RazorpaySubscription> {
+    try {
+      return await this.client.cancelSubscription(
+        this.credentials(),
+        id,
+        atCycleEnd,
+      );
     } catch (e) {
       return this.fail(e);
     }

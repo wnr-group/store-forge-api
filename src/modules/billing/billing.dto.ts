@@ -484,3 +484,106 @@ export class StartPlanChangeDto {
   @IsIn(['monthly', 'yearly'])
   interval!: 'monthly' | 'yearly';
 }
+
+/** What Razorpay Checkout needs to let the Owner authorize recurring payments. */
+export class SubscriptionIntentDto {
+  @ApiProperty({
+    description:
+      'Pass to Razorpay Checkout as `subscription_id` (not `order_id`).',
+  })
+  subscriptionId!: string;
+  @ApiProperty({
+    description:
+      'The public Razorpay Key ID of StoreForge. The secret never leaves the server.',
+  })
+  keyId!: string;
+  @ApiProperty({ description: 'Charged every period, GST included.' })
+  amountMinor!: number;
+  @ApiProperty() currency!: string;
+  @ApiProperty({ enum: ['monthly', 'yearly'] }) billingInterval!: string;
+  @ApiProperty() planName!: string;
+  @ApiProperty({
+    nullable: true,
+    description:
+      'When the first regular charge happens (the end of the trial, or of the period already paid). Null: at authorization.',
+  })
+  firstChargeAt!: string | null;
+  @ApiProperty({
+    description:
+      'True when the first regular charge waits for the end of a free trial.',
+  })
+  isTrial!: boolean;
+}
+
+export class VerifySubscriptionDto {
+  @ApiProperty({ example: 'pay_Abc123' })
+  @IsString()
+  @MaxLength(100)
+  razorpayPaymentId!: string;
+
+  @ApiProperty({ example: 'sub_Abc123' })
+  @IsString()
+  @MaxLength(100)
+  razorpaySubscriptionId!: string;
+
+  @ApiProperty({
+    description:
+      'The signature Razorpay Checkout returned. It is checked on the server; it is never trusted on its own.',
+  })
+  @IsString()
+  @MaxLength(200)
+  razorpaySignature!: string;
+}
+
+export class SubscriptionVerifiedDto {
+  @ApiProperty({
+    description:
+      "The subscription's status at Razorpay (`authenticated`, `active`, ...). Access is granted by Razorpay's verified events, never by this answer.",
+  })
+  status!: string;
+}
+
+export class TenantSubscriptionDto {
+  @ApiProperty({
+    description: 'False when automatic renewal was never set up.',
+  })
+  exists!: boolean;
+  @ApiPropertyOptional({
+    description:
+      '`created` (waiting for authorization), `authenticated`, `active`, `pending` (a charge failed, Razorpay is retrying), `halted` (retries ran out), `cancelled` or `completed`.',
+  })
+  status?: string;
+  @ApiPropertyOptional() planCode?: string;
+  @ApiPropertyOptional() planName?: string;
+  @ApiPropertyOptional({ enum: ['monthly', 'yearly'] })
+  billingInterval?: string;
+  @ApiPropertyOptional() currency?: string;
+  @ApiPropertyOptional({ description: 'Charged every period, GST included.' })
+  totalMinor?: number;
+  @ApiPropertyOptional() subtotalMinor?: number;
+  @ApiPropertyOptional() taxMinor?: number;
+  @ApiPropertyOptional({
+    description: 'The GST rate saved with this subscription.',
+  })
+  taxRateBps?: number;
+  @ApiPropertyOptional() isTrial?: boolean;
+  @ApiPropertyOptional({ nullable: true }) nextChargeAt?: string | null;
+  @ApiPropertyOptional({ nullable: true }) currentEnd?: string | null;
+  @ApiPropertyOptional() paidCount?: number;
+  @ApiPropertyOptional() remainingCount?: number;
+  @ApiPropertyOptional({
+    description:
+      'True when the authorized number of payments is nearly used up: start a new authorization before it runs out.',
+  })
+  reauthorizeDue?: boolean;
+  @ApiPropertyOptional({ nullable: true }) cancelRequestedAt?: string | null;
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Why the last automatic payment failed, if it did.',
+  })
+  failureDescription?: string | null;
+}
+
+export class SubscriptionCancelledDto {
+  @ApiProperty({ nullable: true }) cancelRequestedAt!: string | null;
+}

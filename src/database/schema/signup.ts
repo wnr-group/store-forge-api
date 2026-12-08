@@ -50,6 +50,8 @@ export const signupOrders = pgTable(
       .default('created'),
     razorpayOrderId: text('razorpay_order_id'),
     razorpayPaymentId: text('razorpay_payment_id'),
+    /** The Razorpay subscription that pays for this purchase (migration 0093); NULL for a one-time order. */
+    razorpaySubscriptionId: text('razorpay_subscription_id'),
     paymentMethod: text('payment_method'),
     lastFailureCode: text('last_failure_code'),
     lastFailureDescription: text('last_failure_description'),
@@ -77,6 +79,9 @@ export const signupOrders = pgTable(
     uniqueIndex('signup_orders_razorpay_payment_key')
       .on(t.razorpayPaymentId)
       .where(sql`${t.razorpayPaymentId} is not null`),
+    uniqueIndex('signup_orders_razorpay_subscription_key')
+      .on(t.razorpaySubscriptionId)
+      .where(sql`${t.razorpaySubscriptionId} is not null`),
     uniqueIndex('signup_orders_open_user_key')
       .on(t.userId)
       .where(sql`${t.status} in ('created', 'paid')`),

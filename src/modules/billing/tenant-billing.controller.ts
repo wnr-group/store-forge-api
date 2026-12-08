@@ -31,11 +31,17 @@ import {
   PaymentVerifiedDto,
   PlanChangeStateDto,
   StartPlanChangeDto,
+  SubscriptionCancelledDto,
+  SubscriptionIntentDto,
+  SubscriptionVerifiedDto,
   TenantBillingDto,
+  TenantSubscriptionDto,
   VerifyPaymentDto,
+  VerifySubscriptionDto,
 } from './billing.dto.js';
 import { BillingPaymentsService } from './billing-payments.service.js';
 import { BillingService } from './billing.service.js';
+import { BillingSubscriptionsService } from './billing-subscriptions.service.js';
 
 const INVOICE = { name: 'id', format: 'uuid', description: 'Invoice id' };
 const PAY_LIMIT = { default: { limit: 20, ttl: 60_000 } };
@@ -51,6 +57,7 @@ export class TenantBillingController {
   constructor(
     private readonly billing: BillingService,
     private readonly payments: BillingPaymentsService,
+    private readonly subscriptions: BillingSubscriptionsService,
   ) {}
 
   @Get('overview')
@@ -206,5 +213,74 @@ export class TenantBillingController {
   })
   verify(@CurrentOrg() org: OrgContext, @Body() dto: VerifyPaymentDto) {
     return this.payments.verifyPayment(org, dto);
+  }
+
+  @Get('subscription')
+  @ApiEndpoint({
+    summary: 'My automatic renewal',
+    description: `Whether automatic renewal is set up, its status (\`created\`, \`authenticated\`, \`active\`, \`pending\`, \`halted\`, \`cancelled\`), the amount charged each period (GST included), the next charge, how many authorized payments are left, and whether it is time to authorize again. ${OWNER_NOTE}`,
+    auth: 'org',
+    permission: 'billing:manage (Owner only)',
+    response: TenantSubscriptionDto,
+    message: 'Subscription retrieved successfully',
+  })
+  subscription(@CurrentOrg() org: OrgContext) {
+    return this.subscriptions.current(org);
+  }
+
+  @Post('subscription')
+  @HttpCode(200)
+  @Throttle(PAY_LIMIT)
+  @ApiEndpoint({
+    summary: 'Set up automatic renewal',
+    description: `Creates the Razorpay subscription for a plan and returns what Razorpay Checkout needs for the Owner to authorize recurring payments. Nothing is charged or changed by this call: an organization renewing the plan it is on is first charged when the period it already paid for ends. Asking again reuses the same subscription. The plan applies only after Razorpay confirms it. Answers 409 \`ALREADY_AUTOMATIC\` when it is already set up (unless the authorized payments are nearly used up, then it schedules the next authorization). ${OWNER_NOTE}`,
+    auth: 'org',
+    permission: 'billing:manage (Owner only)',
+    body: StartPlanChangeDto,
+    response: SubscriptionIntentDto,
+    message: 'Subscription started successfully',
+    errors: [400, 404, 409, 429, 503],
+  })
+  startSubscription(
+    @CurrentOrg() org: OrgContext,
+    @Body() dto: StartPlanChangeDto,
+  ) {
+    return this.subscriptions.startForTenant(org, dto);
+  }
+
+  @Post('subscription/verify')
+  @HttpCode(200)
+  @Throttle(PAY_LIMIT)
+  @ApiEndpoint({
+    summary: 'Confirm the authorization',
+    description: `Send what Razorpay Checkout returned. The server checks the signature and then asks Razorpay itself for the subscription's status. This answer only reports it: access and billing periods follow Razorpay's verified events, never this call. Confirming twice changes nothing. ${OWNER_NOTE}`,
+    auth: 'org',
+    permission: 'billing:manage (Owner only)',
+    body: VerifySubscriptionDto,
+    response: SubscriptionVerifiedDto,
+    message: 'Subscription confirmed successfully',
+    errors: [400, 404, 429, 503],
+  })
+  verifySubscription(
+    @CurrentOrg() org: OrgContext,
+    @Body() dto: VerifySubscriptionDto,
+  ) {
+    return this.subscriptions.verify(org.userId, dto);
+  }
+
+  @Post('subscription/cancel')
+  @HttpCode(200)
+  @Throttle(PAY_LIMIT)
+  @ApiEndpoint({
+    summary: 'Cancel automatic renewal',
+    description: `Stops Razorpay charging, at the end of the cycle already paid for. The plan keeps working until then, then access ends (the organization can buy a plan again). Cancelling twice changes nothing. ${OWNER_NOTE}`,
+    auth: 'org',
+    permission: 'billing:manage (Owner only)',
+    response: SubscriptionCancelledDto,
+    message: 'Subscription cancelled successfully',
+    errors: [404, 409, 429, 503],
+  })
+  cancelSubscription(@CurrentOrg() org: OrgContext) {
+    return this.subscriptions.cancel(org);
   }
 }

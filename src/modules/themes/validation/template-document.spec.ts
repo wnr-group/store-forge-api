@@ -401,6 +401,49 @@ describe('validateTemplateDocument', () => {
   });
 });
 
+describe('theme setting values the storefront reads as a closed list', () => {
+  const themeDoc = (layout: Record<string, unknown>) => ({
+    schemaVersion: 1,
+    settings: { layout },
+  });
+  it('accepts a known product picture shape and refuses an unknown one', () => {
+    expect(
+      validateTemplateDocument(
+        themeDoc({ cardImageRatio: 'square' }),
+        ctx('theme_settings'),
+      ),
+    ).toEqual([]);
+    expect(
+      validateTemplateDocument(
+        themeDoc({ cardImageRatio: 'theme' }),
+        ctx('theme_settings'),
+      ),
+    ).toEqual([]);
+    const issues = validateTemplateDocument(
+      themeDoc({ cardImageRatio: '1px solid red' }),
+      ctx('theme_settings'),
+    );
+    expect(issues).toHaveLength(1);
+    expect(issues[0].path).toBe('settings.layout.cardImageRatio');
+  });
+  it('accepts the product column choices and refuses anything else', () => {
+    expect(
+      validateTemplateDocument(
+        themeDoc({ gridColumnsMobile: '1', gridColumnsTablet: '3' }),
+        ctx('theme_settings'),
+      ),
+    ).toEqual([]);
+    const issues = validateTemplateDocument(
+      themeDoc({ gridColumnsMobile: '9', gridColumnsTablet: 'x; y' }),
+      ctx('theme_settings'),
+    );
+    expect(issues.map((i) => i.path).sort()).toEqual([
+      'settings.layout.gridColumnsMobile',
+      'settings.layout.gridColumnsTablet',
+    ]);
+  });
+});
+
 describe('isSafeUrl', () => {
   it('allows relative, fragment, http(s) and mailto', () => {
     for (const u of [

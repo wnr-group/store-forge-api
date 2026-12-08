@@ -647,8 +647,9 @@ describe.skipIf(!migrationsAvailable)(
         // 234 adds multi-store management: nine /stores routes (list, usage, slug availability, by address, create, read, edit, archive, restore),
         // five store domain routes (list, add, set primary, remove, verify) and the public custom domain lookup;
         // 236 adds the two store member routes (who may work in a store, choose who may);
-        // 237 adds POST /uploads/discard (cleans up unsaved uploads, image variants included).
-        expect(ops.length - payments.length - orderRoutes.length).toBe(237);
+        // 237 adds POST /uploads/discard (cleans up unsaved uploads, image variants included);
+        // 242 adds automatic renewal (migration 0093): GET and POST /billing/subscription, POST /billing/subscription/verify, POST /billing/subscription/cancel and POST /signup/verify-subscription.
+        expect(ops.length - payments.length - orderRoutes.length).toBe(242);
         expect(payments.sort()).toEqual([
           'delete /api/v1/payments/razorpay',
           'get /api/v1/payments/cod',

@@ -189,6 +189,7 @@ describe('OpenAPI coverage (e2e)', () => {
       'POST /api/v1/webhooks/razorpay/{tenantPublicId}', // Razorpay's own body, signed; read raw
       'POST /api/v1/webhooks/billing/razorpay', // ditto, for StoreForge own billing account
       'POST /api/v1/billing/invoices/{id}/pay', // acts on the invoice alone
+      'POST /api/v1/billing/subscription/cancel', // acts on the organization's own subscription alone
       'POST /api/v1/platform/billing/run', // takes no input
       'POST /api/v1/webhooks/carriers/{providerCode}', // the carrier's own body; only the waybill numbers in it are read
       'POST /api/v1/shipments/{id}/retry', // acts on the id alone
