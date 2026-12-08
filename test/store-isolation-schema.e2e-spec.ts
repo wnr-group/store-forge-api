@@ -45,15 +45,16 @@ describe('store isolation: schema (migration 0082)', () => {
     // A copy of the migrations without 0082, so the data below exists BEFORE the migration runs.
     dir = mkdtempSync(join(tmpdir(), 'sf-migrations-'));
     cpSync(SRC, dir, { recursive: true });
-    // Every later migration (0083, 0084, ...) builds on 0082, so none of them exist yet either.
+    // Every later migration (0083, 0084, ...) builds on 0082, so none of them exist yet either. Neither does 0072 (store SEO metadata): it
+    // sits after 0088 in the journal and patches the store-isolated get_public_storefront of 0085, which does not exist here.
     for (const file of readdirSync(dir))
-      if (/^(008[2-9]|009\d)_.*\.sql$/.test(file)) rmSync(join(dir, file));
+      if (/^(008[2-9]|009\d|0072)_.*\.sql$/.test(file)) rmSync(join(dir, file));
     const journalPath = join(dir, 'meta/_journal.json');
     const journal = JSON.parse(readFileSync(journalPath, 'utf8')) as {
       entries: { tag: string }[];
     };
     journal.entries = journal.entries.filter(
-      (e) => !/^(008[2-9]|009\d)_/.test(e.tag),
+      (e) => !/^(008[2-9]|009\d|0072)_/.test(e.tag),
     );
     writeFileSync(journalPath, JSON.stringify(journal));
     process.env.STOREFORGE_MIGRATIONS_DIR = dir;
