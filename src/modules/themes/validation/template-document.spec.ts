@@ -408,10 +408,16 @@ describe('theme setting values the storefront reads as a closed list', () => {
   });
   it('accepts a known product picture shape and refuses an unknown one', () => {
     expect(
-      validateTemplateDocument(themeDoc({ cardImageRatio: 'square' }), ctx('theme_settings')),
+      validateTemplateDocument(
+        themeDoc({ cardImageRatio: 'square' }),
+        ctx('theme_settings'),
+      ),
     ).toEqual([]);
     expect(
-      validateTemplateDocument(themeDoc({ cardImageRatio: 'theme' }), ctx('theme_settings')),
+      validateTemplateDocument(
+        themeDoc({ cardImageRatio: 'theme' }),
+        ctx('theme_settings'),
+      ),
     ).toEqual([]);
     const issues = validateTemplateDocument(
       themeDoc({ cardImageRatio: '1px solid red' }),
