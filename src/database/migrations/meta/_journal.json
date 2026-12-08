@@ -607,22 +607,36 @@
     {
       "idx": 86,
       "version": "7",
+      "when": 1794400008000,
+      "tag": "0072_store_seo_metadata",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
       "when": 1794400014100,
       "tag": "0089_remove_store_pages",
       "breakpoints": true
     },
     {
-      "idx": 87,
+      "idx": 88,
       "version": "7",
       "when": 1794400014200,
       "tag": "0090_theme_releases",
       "breakpoints": true
     },
     {
-      "idx": 88,
+      "idx": 89,
       "version": "7",
       "when": 1794400014300,
       "tag": "0091_free_plan_and_plan_purchase",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1794400014400,
+      "tag": "0092_public_product_category_slug",
       "breakpoints": true
     }
   ]
