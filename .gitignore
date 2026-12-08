@@ -161,4 +161,3 @@ artifacts/**/videos/
 artifacts/**/traces/
 test-results/
 playwright-report/
-
