@@ -93,7 +93,7 @@ export class StoreThemeController {
   @ApiEndpoint({
     summary: 'Apply a theme',
     description:
-      'Start from a theme. Its pages are copied into your drafts, replacing any drafts you had. Nothing goes live until you publish, your published pages stay as they are, and your products, collections, customers and orders are not touched.',
+      'Start from a theme. Its pages are copied into your drafts, replacing any drafts you had. Your own brand settings are kept: favicon, share image, WhatsApp (on or off, number and message) and whether search engines may index the store. Nothing goes live until you publish, your published pages stay as they are, and your products, collections, customers and orders are not touched.',
     auth: 'org',
     permission: 'store:manage',
     body: ApplyThemeDto,
