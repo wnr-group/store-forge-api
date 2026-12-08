@@ -68,6 +68,30 @@ export class SignupStatusDto {
   lastFailure!: string | null;
 }
 
+export class SignupSubscriptionDto {
+  @ApiProperty({
+    description:
+      'Pass to Razorpay Checkout as `subscription_id`. The customer authorizes recurring payments there.',
+  })
+  subscriptionId!: string;
+  @ApiProperty({
+    description:
+      'The public Razorpay Key ID. The secret never leaves the server.',
+  })
+  keyId!: string;
+  @ApiProperty({ description: 'Charged every period, GST included.' })
+  amountMinor!: number;
+  @ApiProperty() currency!: string;
+  @ApiProperty({ enum: INTERVALS }) billingInterval!: string;
+  @ApiProperty({
+    nullable: true,
+    description:
+      'When the first regular charge happens: the end of the free trial. Null: at authorization.',
+  })
+  firstChargeAt!: string | null;
+  @ApiProperty() isTrial!: boolean;
+}
+
 export class SignupCheckoutDto extends SignupStatusDto {
   @ApiPropertyOptional({
     type: SignupPaymentDto,
@@ -76,11 +100,29 @@ export class SignupCheckoutDto extends SignupStatusDto {
       'What Razorpay Checkout needs. Null when there is nothing to pay (a free plan, or the plan is already paid).',
   })
   payment!: SignupPaymentDto | null;
+
+  @ApiPropertyOptional({
+    type: SignupSubscriptionDto,
+    nullable: true,
+    description:
+      'What Razorpay Checkout needs to authorize automatic recurring payments for a paid plan. Present instead of `payment` for a new purchase.',
+  })
+  subscription!: SignupSubscriptionDto | null;
 }
 
 export class SignupPaymentVerifiedDto {
   @ApiProperty({ enum: ['captured', 'duplicate'] }) result!: string;
   @ApiProperty({ enum: ['store_required', 'provisioned'] }) state!: string;
+  @ApiPropertyOptional({
+    description:
+      "Subscription authorization only: the subscription's status at Razorpay.",
+  })
+  subscriptionStatus?: string;
+  @ApiPropertyOptional({
+    description:
+      'Subscription authorization only: true once the store step is open. False means Razorpay has not confirmed yet; ask again shortly (its webhook also completes this).',
+  })
+  ready?: boolean;
 }
 
 export class SignupStoreDto {

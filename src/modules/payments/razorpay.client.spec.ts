@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RazorpayClient, RazorpayError } from './razorpay.client.js';
 import {
   verifyCheckoutSignature,
+  verifySubscriptionSignature,
   verifyWebhookSignature,
 } from './razorpay-signature.js';
 import { createHmac } from 'node:crypto';
@@ -216,5 +217,137 @@ describe('signatures', () => {
     expect(
       verifyWebhookSignature(Buffer.from(body), sig, 'whsec-value-123'),
     ).toBe(true);
+  });
+});
+
+describe('RazorpayClient subscriptions', () => {
+  const sub = {
+    id: 'sub_1',
+    plan_id: 'plan_1',
+    status: 'created',
+    customer_id: null,
+    paid_count: 0,
+    total_count: 120,
+    start_at: 1900000000,
+  };
+
+  it('creates a plan with the amount and period and reads it back', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      reply(200, {
+        id: 'plan_1',
+        period: 'monthly',
+        interval: 1,
+        item: { amount: 471882, currency: 'INR' },
+      }),
+    );
+    const plan = await client(fetchImpl).createPlan(CREDS, {
+      period: 'monthly',
+      amountMinor: 471882,
+      currency: 'INR',
+      name: 'Pro',
+    });
+    const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://api.razorpay.com/v1/plans');
+    expect(JSON.parse(init.body as string)).toMatchObject({
+      period: 'monthly',
+      interval: 1,
+      item: { amount: 471882, currency: 'INR' },
+    });
+    expect(plan).toMatchObject({ id: 'plan_1', amountMinor: 471882 });
+  });
+
+  it('sends start_at only when given (a trial) and never retries a create', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(reply(200, sub))
+      .mockResolvedValueOnce(reply(503));
+    const c = client(fetchImpl);
+    await c.createSubscription(CREDS, {
+      planId: 'plan_1',
+      totalCount: 120,
+      startAt: 1900000000,
+    });
+    expect(
+      JSON.parse(
+        (fetchImpl.mock.calls[0] as [string, RequestInit])[1].body as string,
+      ),
+    ).toMatchObject({
+      plan_id: 'plan_1',
+      total_count: 120,
+      start_at: 1900000000,
+    });
+    await c
+      .createSubscription(CREDS, { planId: 'plan_1', totalCount: 120 })
+      .catch(() => undefined);
+    const second = JSON.parse(
+      (fetchImpl.mock.calls[1] as [string, RequestInit])[1].body as string,
+    );
+    expect(second).not.toHaveProperty('start_at');
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it('cancels at the end of the cycle or immediately', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockImplementation(() =>
+        Promise.resolve(reply(200, { ...sub, status: 'active' })),
+      );
+    const c = client(fetchImpl);
+    await c.cancelSubscription(CREDS, 'sub_1', true);
+    await c.cancelSubscription(CREDS, 'sub_1', false);
+    const bodies = fetchImpl.mock.calls.map((x) =>
+      JSON.parse((x as [string, RequestInit])[1].body as string),
+    );
+    expect(bodies).toEqual([
+      { cancel_at_cycle_end: 1 },
+      { cancel_at_cycle_end: 0 },
+    ]);
+  });
+
+  it('retries a subscription read and rejects an unexpected shape', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(reply(503))
+      .mockResolvedValueOnce(reply(200, sub));
+    expect((await client(fetchImpl).fetchSubscription(CREDS, 'sub_1')).id).toBe(
+      'sub_1',
+    );
+    const bad = vi.fn().mockResolvedValue(reply(200, { id: 'sub_1' }));
+    await expect(
+      client(bad).fetchSubscription(CREDS, 'sub_1'),
+    ).rejects.toMatchObject({
+      kind: 'invalid_response',
+    });
+  });
+
+  it('checks the subscription callback as payment_id|subscription_id', () => {
+    const sig = createHmac('sha256', 'secret-value-1234567890')
+      .update('pay_1|sub_1')
+      .digest('hex');
+    expect(
+      verifySubscriptionSignature(
+        'pay_1',
+        'sub_1',
+        sig,
+        'secret-value-1234567890',
+      ),
+    ).toBe(true);
+    // the order-payment arrangement (id order swapped) must not pass
+    expect(
+      verifySubscriptionSignature(
+        'sub_1',
+        'pay_1',
+        sig,
+        'secret-value-1234567890',
+      ),
+    ).toBe(false);
+    expect(
+      verifySubscriptionSignature(
+        'pay_1',
+        'sub_1',
+        'abc',
+        'secret-value-1234567890',
+      ),
+    ).toBe(false);
   });
 });

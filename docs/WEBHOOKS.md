@@ -42,8 +42,20 @@ StoreForge's own Razorpay account collects plan payments from stores (including 
 2. In the platform's Razorpay dashboard open **Settings > Webhooks > Add new webhook**.
    - URL: `API_HOST/webhooks/billing/razorpay`
    - Secret: the same value as `RAZORPAY_PLATFORM_WEBHOOK_SECRET`
-   - Events: `payment.captured`, `order.paid`, `payment.authorized`, `payment.failed`, `refund.created`, `refund.processed`, `refund.failed`
+   - Events: `payment.captured`, `order.paid`, `payment.authorized`, `payment.failed`, `refund.created`, `refund.processed`, `refund.failed`,
+     **and, for automatic renewal:** `subscription.authenticated`, `subscription.activated`, `subscription.charged`, `subscription.pending`,
+     `subscription.halted`, `subscription.cancelled`, `subscription.completed`, `subscription.updated`
 3. Restart the API.
+
+The `subscription.*` events carry the subscription (and, for `subscription.charged`, the payment). StoreForge never trusts the body for money:
+for a charge it asks Razorpay for the payment itself and checks it is captured and equals the subscription amount. A payment that belongs to a
+subscription (it has an `invoice_id`) is ignored by the one-time-order events above, so it is never captured or matched to an order twice. An
+event whose subscription is not StoreForge's own is acknowledged and ignored. If processing fails the answer is 500 and Razorpay delivers the
+event again; if a charge's payment is not captured yet it also answers 500 so the event comes back.
+
+Razorpay account setup for automatic renewal: enable **Subscriptions** on the account (Test Mode works without activation), and turn on the
+payment methods you want customers to use for mandates (cards, UPI AutoPay, eMandate). StoreForge creates its own Razorpay Plans through the
+API the first time a plan and amount are used: **do not create plans by hand and do not edit them**.
 
 Without these variables the app still starts, but paying for a plan answers 503 `BILLING_PAYMENTS_UNAVAILABLE`, so a store on the free plan
 cannot upgrade. See `PLATFORM_BILLING.md`.

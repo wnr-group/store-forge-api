@@ -12,6 +12,7 @@ import type { AuthUser } from '../../common/interfaces/request-context.js';
 import { DatabaseService, rowsOf } from '../../database/database.service.js';
 import { signupOrders } from '../../database/schema/index.js';
 import { verifyCheckoutSignature } from '../payments/razorpay-signature.js';
+import { BillingSubscriptionsService } from '../billing/billing-subscriptions.service.js';
 import { PlatformRazorpayService } from '../billing/platform-razorpay.service.js';
 import { mapProvisioningError } from '../platform-admin/platform-errors.js';
 import { TenantProvisioningService } from '../provisioning/tenant-provisioning.service.js';
@@ -23,7 +24,10 @@ import type {
   SignupStoreDto,
   StartCheckoutDto,
 } from './signup.dto.js';
-import type { VerifyPaymentDto } from '../billing/billing.dto.js';
+import type {
+  VerifyPaymentDto,
+  VerifySubscriptionDto,
+} from '../billing/billing.dto.js';
 
 type StatusRaw = Partial<
   Omit<SignupStatusDto, 'state'> & { state: SignupStatusDto['state'] }
@@ -111,6 +115,7 @@ export class SignupService {
   constructor(
     private readonly db: DatabaseService,
     private readonly razorpay: PlatformRazorpayService,
+    private readonly subscriptions: BillingSubscriptionsService,
     private readonly provisioning: TenantProvisioningService,
   ) {}
 
@@ -166,36 +171,47 @@ export class SignupService {
     }
 
     const status = await this.status(user);
-    if (prepared.status === 'paid') return { ...status, payment: null }; // free plan, or already paid: the store step is next
+    if (prepared.status === 'paid')
+      return { ...status, payment: null, subscription: null }; // free plan, or already paid: the store step is next
 
     this.razorpay.credentials(); // fail early, with a clear message, when payments are not set up
-    let orderId = prepared.existingOrderId;
-    if (!orderId) {
-      // The outside call happens with no transaction open.
-      const order = await this.razorpay.createOrder({
-        amountMinor: Number(prepared.totalMinor),
-        currency: prepared.currency,
-        receipt: `SU-${prepared.signupId.replace(/-/g, '').slice(0, 12)}`,
-        notes: { signupId: prepared.signupId },
-      });
-      try {
-        orderId = await this.db.withUser(
-          user.id,
-          async (tx) =>
-            rowsOf<{ r: string }>(
-              await tx.execute(
-                sql`select public.signup_attach_order(${prepared.signupId}::uuid, ${order.id}, ${order.amountMinor}::bigint, ${order.currency}) as r`,
-              ),
-            )[0].r,
-        );
-      } catch (error) {
-        this.logger.error(
-          `could not record the Razorpay order for signup ${prepared.signupId}`,
-        );
-        return mapSignupError(error);
-      }
-    }
-    return { ...status, payment: { orderId, keyId: this.razorpay.keyId } };
+
+    // A one-time order that was already started (before automatic renewal existed) can still be paid and verified as before.
+    if (prepared.existingOrderId)
+      return {
+        ...status,
+        payment: {
+          orderId: prepared.existingOrderId,
+          keyId: this.razorpay.keyId,
+        },
+        subscription: null,
+      };
+
+    // A new paid purchase: the customer authorizes recurring payments, with the free trial first when the plan has one. No tenant exists
+    // yet; it is created only after the authorization is verified (see `signup_provision`).
+    const subscription = await this.subscriptions.startForSignup(
+      user.id,
+      prepared.signupId,
+    );
+    return { ...status, payment: null, subscription };
+  }
+
+  /**
+   * Confirms the authorization the customer completed in Razorpay Checkout. It only records what Razorpay says; the store step opens when
+   * that is an authorized (trial) or charged (no trial) subscription, which Razorpay's signed webhook reaches too if the browser never returns.
+   */
+  async verifySubscription(
+    user: AuthUser,
+    v: VerifySubscriptionDto,
+  ): Promise<SignupPaymentVerifiedDto> {
+    const razorpayStatus = await this.subscriptions.verify(user.id, v);
+    const state = (await this.status(user)).state;
+    return {
+      result: 'captured',
+      state: state === 'provisioned' ? 'provisioned' : 'store_required',
+      subscriptionStatus: razorpayStatus.status,
+      ready: state === 'store_required' || state === 'provisioned',
+    };
   }
 
   /** Confirms a checkout result. Idempotent: confirming the same payment again changes nothing. */

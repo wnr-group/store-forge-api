@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { plans } from './subscriptions.js';
 
 /**
  * Subscription billing (migration 0064). A Platform Admin reads all of it; a tenant Owner reads only its own invoices, payments and
@@ -122,6 +123,8 @@ export const billingPayments = pgTable(
     currency: text('currency').notNull(),
     razorpayOrderId: text('razorpay_order_id'),
     razorpayPaymentId: text('razorpay_payment_id'),
+    /** The subscription a recurring charge belongs to (migration 0093). */
+    razorpaySubscriptionId: text('razorpay_subscription_id'),
     method: text('method'),
     reference: text('reference'),
     note: text('note'),
@@ -148,6 +151,9 @@ export const billingPayments = pgTable(
     uniqueIndex('billing_payments_payment_key')
       .on(t.razorpayPaymentId)
       .where(sql`${t.razorpayPaymentId} is not null`),
+    index('billing_payments_subscription_idx')
+      .on(t.razorpaySubscriptionId)
+      .where(sql`${t.razorpaySubscriptionId} is not null`),
     index('billing_payments_tenant_idx').on(t.tenantId, t.createdAt.desc()),
     index('billing_payments_invoice_idx').on(t.invoiceId),
     index('billing_payments_status_idx').on(t.status, t.createdAt.desc()),
@@ -216,7 +222,154 @@ export const billingWebhookEvents = pgTable(
   ],
 ).enableRLS();
 
+export const BILLING_SUBSCRIPTION_STATUSES = [
+  'draft',
+  'created',
+  'authenticated',
+  'active',
+  'pending',
+  'halted',
+  'paused',
+  'cancelled',
+  'completed',
+  'expired',
+] as const;
+export type BillingSubscriptionStatus =
+  (typeof BILLING_SUBSCRIPTION_STATUSES)[number];
+
+/**
+ * Automatic recurring billing (migration 0093). One Razorpay plan per (plan, interval, GST-inclusive amount): a Razorpay plan cannot be
+ * edited, so a price or tax change creates a new row. Written only by the billing functions; read by billing staff.
+ */
+export const billingRazorpayPlans = pgTable(
+  'billing_razorpay_plans',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    planId: uuid('plan_id')
+      .notNull()
+      .references(() => plans.id, { onDelete: 'restrict' }),
+    billingInterval: text('billing_interval').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'number' }).notNull(),
+    currency: text('currency').notNull(),
+    razorpayPlanId: text('razorpay_plan_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('billing_razorpay_plans_key').on(
+      t.planId,
+      t.billingInterval,
+      t.amountMinor,
+      t.currency,
+    ),
+    uniqueIndex('billing_razorpay_plans_razorpay_key').on(t.razorpayPlanId),
+  ],
+).enableRLS();
+
+/**
+ * A Razorpay subscription a customer authorized (or is about to). It exists BEFORE the organization does (self-service sign-up), so
+ * `tenantId` is NULL until provisioning and has no foreign key: billing history outlives the organization. `status` follows Razorpay's
+ * subscription status; the amounts and the GST rate are saved at creation and every invoice it produces uses them.
+ */
+export const billingSubscriptions = pgTable(
+  'billing_subscriptions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull(),
+    tenantId: uuid('tenant_id'),
+    signupOrderId: uuid('signup_order_id'),
+    replacesId: uuid('replaces_id'),
+    planId: uuid('plan_id')
+      .notNull()
+      .references(() => plans.id, { onDelete: 'restrict' }),
+    billingInterval: text('billing_interval').notNull(),
+    currency: text('currency').notNull(),
+    subtotalMinor: bigint('subtotal_minor', { mode: 'number' }).notNull(),
+    taxRateBps: integer('tax_rate_bps').notNull(),
+    taxMinor: bigint('tax_minor', { mode: 'number' }).notNull(),
+    totalMinor: bigint('total_minor', { mode: 'number' }).notNull(),
+    totalCount: integer('total_count').notNull(),
+    razorpayPlanId: text('razorpay_plan_id'),
+    razorpaySubscriptionId: text('razorpay_subscription_id'),
+    razorpayCustomerId: text('razorpay_customer_id'),
+    status: text('status', { enum: BILLING_SUBSCRIPTION_STATUSES })
+      .notNull()
+      .default('draft'),
+    isTrial: boolean('is_trial').notNull().default(false),
+    /** When the first regular charge happens (the end of a trial, or of the period already paid); NULL = at authorization. */
+    startAt: timestamp('start_at', { withTimezone: true }),
+    authenticatedAt: timestamp('authenticated_at', { withTimezone: true }),
+    activatedAt: timestamp('activated_at', { withTimezone: true }),
+    paidCount: integer('paid_count').notNull().default(0),
+    currentStart: timestamp('current_start', { withTimezone: true }),
+    currentEnd: timestamp('current_end', { withTimezone: true }),
+    nextChargeAt: timestamp('next_charge_at', { withTimezone: true }),
+    cancelRequestedAt: timestamp('cancel_requested_at', { withTimezone: true }),
+    cancelledAt: timestamp('cancelled_at', { withTimezone: true }),
+    abandonedAt: timestamp('abandoned_at', { withTimezone: true }),
+    /** The newest Razorpay event applied to the status: an older event never moves it back. */
+    lastEventAt: timestamp('last_event_at', { withTimezone: true }),
+    failureDescription: text('failure_description'),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('billing_subscriptions_razorpay_key')
+      .on(t.razorpaySubscriptionId)
+      .where(sql`${t.razorpaySubscriptionId} is not null`),
+    index('billing_subscriptions_tenant_idx').on(
+      t.tenantId,
+      t.createdAt.desc(),
+    ),
+    index('billing_subscriptions_user_idx').on(t.userId, t.createdAt.desc()),
+    index('billing_subscriptions_status_idx').on(t.status, t.nextChargeAt),
+  ],
+).enableRLS();
+
+/** Every captured subscription payment, once, by Razorpay payment id: the idempotency anchor for recurring charges. */
+export const billingSubscriptionCharges = pgTable(
+  'billing_subscription_charges',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    subscriptionId: uuid('subscription_id')
+      .notNull()
+      .references(() => billingSubscriptions.id, { onDelete: 'cascade' }),
+    razorpayPaymentId: text('razorpay_payment_id').notNull(),
+    amountMinor: bigint('amount_minor', { mode: 'number' }).notNull(),
+    currency: text('currency').notNull(),
+    method: text('method'),
+    periodStart: timestamp('period_start', { withTimezone: true }),
+    periodEnd: timestamp('period_end', { withTimezone: true }),
+    paidAt: timestamp('paid_at', { withTimezone: true }).notNull(),
+    invoiceId: uuid('invoice_id').references(() => billingInvoices.id, {
+      onDelete: 'set null',
+    }),
+    bookedAt: timestamp('booked_at', { withTimezone: true }),
+    refundRequired: boolean('refund_required').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('billing_subscription_charges_payment_key').on(
+      t.razorpayPaymentId,
+    ),
+    index('billing_subscription_charges_subscription_idx').on(
+      t.subscriptionId,
+      t.paidAt,
+    ),
+  ],
+).enableRLS();
+
 export type BillingSettings = typeof billingSettings.$inferSelect;
 export type BillingInvoice = typeof billingInvoices.$inferSelect;
 export type BillingPayment = typeof billingPayments.$inferSelect;
 export type BillingRefund = typeof billingRefunds.$inferSelect;
+export type BillingSubscription = typeof billingSubscriptions.$inferSelect;
+export type BillingSubscriptionCharge =
+  typeof billingSubscriptionCharges.$inferSelect;

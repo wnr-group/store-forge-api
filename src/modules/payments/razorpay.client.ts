@@ -76,8 +76,34 @@ export interface RazorpayRefund {
   receipt: string | null;
 }
 
+export interface RazorpayPlan {
+  id: string;
+  period: string;
+  interval: number;
+  amountMinor: number;
+  currency: string;
+}
+
+export interface RazorpaySubscription {
+  id: string;
+  planId: string;
+  /** created | authenticated | active | pending | halted | cancelled | completed | expired | paused */
+  status: string;
+  customerId: string | null;
+  paidCount: number;
+  totalCount: number;
+  /** Unix seconds of the next charge, when Razorpay has scheduled one. */
+  chargeAt: number | null;
+  startAt: number | null;
+  currentStart: number | null;
+  currentEnd: number | null;
+  endAt: number | null;
+}
+
 type Json = Record<string, unknown>;
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+const num = (v: unknown): number | null =>
+  typeof v === 'number' && Number.isFinite(v) ? v : null;
 
 @Injectable()
 export class RazorpayClient {
@@ -229,6 +255,126 @@ export class RazorpayClient {
         true,
       ),
     );
+  }
+
+  /**
+   * A Razorpay plan is immutable (amount and period cannot be edited), so a price change means a NEW plan. Never retried: a retry
+   * after an unseen success would leave a second, orphaned plan.
+   */
+  async createPlan(
+    creds: RazorpayCredentials,
+    input: {
+      period: 'monthly' | 'yearly';
+      amountMinor: number;
+      currency: string;
+      name: string;
+      notes?: Record<string, string>;
+    },
+  ): Promise<RazorpayPlan> {
+    const body = await this.request(creds, 'POST', '/v1/plans', {
+      period: input.period,
+      interval: 1,
+      item: {
+        name: input.name.slice(0, 100),
+        amount: input.amountMinor,
+        currency: input.currency,
+      },
+      notes: input.notes ?? {},
+    });
+    const id = str(body.id);
+    const item = (body.item ?? {}) as Json;
+    if (!id || typeof item.amount !== 'number')
+      throw new RazorpayError(
+        'invalid_response',
+        'Unexpected Razorpay plan response.',
+      );
+    return {
+      id,
+      period: str(body.period) ?? input.period,
+      interval: num(body.interval) ?? 1,
+      amountMinor: item.amount,
+      currency: str(item.currency) ?? input.currency,
+    };
+  }
+
+  /**
+   * Creates a subscription that the customer then authorizes in Checkout. `startAt` (unix seconds, in the future) delays the first
+   * regular charge, which is how a trial works: only the small refundable authorization is taken until then. Never retried.
+   */
+  async createSubscription(
+    creds: RazorpayCredentials,
+    input: {
+      planId: string;
+      totalCount: number;
+      startAt?: number;
+      notes?: Record<string, string>;
+    },
+  ): Promise<RazorpaySubscription> {
+    return this.toSubscription(
+      await this.request(creds, 'POST', '/v1/subscriptions', {
+        plan_id: input.planId,
+        total_count: input.totalCount,
+        quantity: 1,
+        customer_notify: true,
+        ...(input.startAt ? { start_at: input.startAt } : {}),
+        notes: input.notes ?? {},
+      }),
+    );
+  }
+
+  async fetchSubscription(
+    creds: RazorpayCredentials,
+    subscriptionId: string,
+  ): Promise<RazorpaySubscription> {
+    return this.toSubscription(
+      await this.request(
+        creds,
+        'GET',
+        `/v1/subscriptions/${encodeURIComponent(subscriptionId)}`,
+        undefined,
+        true,
+      ),
+    );
+  }
+
+  /** `atCycleEnd` keeps what the customer already paid for: Razorpay stops charging after the current cycle. */
+  async cancelSubscription(
+    creds: RazorpayCredentials,
+    subscriptionId: string,
+    atCycleEnd: boolean,
+  ): Promise<RazorpaySubscription> {
+    return this.toSubscription(
+      await this.request(
+        creds,
+        'POST',
+        `/v1/subscriptions/${encodeURIComponent(subscriptionId)}/cancel`,
+        { cancel_at_cycle_end: atCycleEnd ? 1 : 0 },
+      ),
+    );
+  }
+
+  toSubscription(body: Json): RazorpaySubscription {
+    const id = str(body.id);
+    const planId = str(body.plan_id);
+    const status = str(body.status);
+    if (!id || !planId || !status)
+      throw new RazorpayError(
+        'invalid_response',
+        'Unexpected Razorpay subscription response.',
+      );
+    return {
+      id,
+      planId,
+      status,
+      customerId: str(body.customer_id),
+      paidCount: num(body.paid_count) ?? 0,
+      totalCount: num(body.total_count) ?? 0,
+      chargeAt: num(body.charge_at),
+      startAt: num(body.start_at),
+      currentStart: num(body.current_start),
+      currentEnd: num(body.current_end),
+      endAt: num(body.end_at),
+    };
   }
 
   private items(body: Json): Json[] {

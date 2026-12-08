@@ -24,6 +24,19 @@ export function verifyCheckoutSignature(
   return safeEqualHex(expected, signature);
 }
 
+/** Subscription authorization callback: HMAC_SHA256(razorpay_payment_id + "|" + subscription_id, key_secret). Note the order is the reverse of an order payment. */
+export function verifySubscriptionSignature(
+  razorpayPaymentId: string,
+  razorpaySubscriptionId: string,
+  signature: unknown,
+  keySecret: string,
+): boolean {
+  const expected = createHmac('sha256', keySecret)
+    .update(`${razorpayPaymentId}|${razorpaySubscriptionId}`)
+    .digest('hex');
+  return safeEqualHex(expected, signature);
+}
+
 /** Webhook: HMAC_SHA256(raw request body, webhook secret), compared with the X-Razorpay-Signature header. */
 export function verifyWebhookSignature(
   rawBody: Buffer | string,

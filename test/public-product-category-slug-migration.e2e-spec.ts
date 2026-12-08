@@ -426,17 +426,20 @@ describe.skipIf(!migrationsAvailable)(
     });
 
     describe('the journal', () => {
-      it('lists 0092 after every earlier entry, with a newer timestamp', () => {
+      it('lists 0092 after every earlier entry, with a newer timestamp, and later entries after it', () => {
         const journal = JSON.parse(
           readFileSync(resolve(MIGRATIONS_DIR, 'meta/_journal.json'), 'utf8'),
         ) as { entries: { idx: number; when: number; tag: string }[] };
         const i = journal.entries.findIndex(
           (e) => e.tag === '0092_public_product_category_slug',
         );
-        expect(i).toBe(journal.entries.length - 1);
+        expect(i).toBeGreaterThanOrEqual(0);
         expect(journal.entries[i].idx).toBe(i);
         for (const e of journal.entries.slice(0, i))
           expect(journal.entries[i].when).toBeGreaterThan(e.when);
+        // Later migrations (0093 and on) must be newer still, or the migrator skips them.
+        for (const e of journal.entries.slice(i + 1))
+          expect(e.when).toBeGreaterThan(journal.entries[i].when);
       });
     });
   },
