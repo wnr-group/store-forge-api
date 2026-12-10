@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
-import { loadKey, loadKeyVersion, type KeyEnv } from './credentials-key.js';
+import { loadKey, type KeyEnv } from './credentials-key.js';
 
 /**
  * AES-256-GCM encryption of a tenant's payment secret. Every write gets a fresh random 12-byte IV and a 16-byte
@@ -44,7 +44,7 @@ function tenantAad(tenantId: string): Buffer {
 }
 
 /**
- * Encrypts `secret` for `tenantId` under the current key version. Throws `CredentialsKeyError` when the key is missing
+ * Encrypts `secret` for `tenantId` under the master key. Throws `CredentialsKeyError` when the key is missing
  * or unusable (nothing is produced) and `CredentialsTooLargeError` when the result would exceed the storage cap
  * (never truncated).
  */
@@ -85,7 +85,7 @@ export function decryptSecret(
   tenantId: string,
   env: KeyEnv = process.env,
 ): string {
-  const { key } = loadKeyVersion(encrypted.keyVersion, env);
+  const { key } = loadKey(env);
   const decipher = createDecipheriv(
     'aes-256-gcm',
     key,

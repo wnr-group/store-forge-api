@@ -21,9 +21,8 @@ describe.skipIf(!migrationsAvailable)(
     const pub = () => request(t.app.getHttpServer());
 
     beforeAll(async () => {
-      process.env.CREDENTIALS_ENCRYPTION_KEY_V1 =
+      process.env.CREDENTIALS_ENCRYPTION_KEY =
         randomBytes(32).toString('base64');
-      process.env.CREDENTIALS_ENCRYPTION_KEY_CURRENT = '1';
       // Belt and braces: even if a test reached the Razorpay client, nothing could leave this machine.
       process.env.RAZORPAY_API_BASE_URL = 'https://127.0.0.1:9';
       const db = await createTestDb();

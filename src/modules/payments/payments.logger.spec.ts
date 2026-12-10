@@ -129,7 +129,7 @@ describe('PaymentsEventLogger: encryption-key failures (AC-KEY-08)', () => {
     const { sink: s, warn } = sink();
     const logger = new PaymentsEventLogger(s, () => NOW);
     expect(() =>
-      logger.keyFailure('CREDENTIALS_ENCRYPTION_KEY_V1=abc' as never),
+      logger.keyFailure('CREDENTIALS_ENCRYPTION_KEY=abc' as never),
     ).toThrow(TypeError);
     expect(warn).not.toHaveBeenCalled();
   });

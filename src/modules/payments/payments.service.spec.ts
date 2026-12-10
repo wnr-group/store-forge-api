@@ -34,11 +34,7 @@ function setup(results: unknown[][]) {
 }
 
 beforeEach(() => {
-  vi.stubEnv(
-    'CREDENTIALS_ENCRYPTION_KEY_V1',
-    randomBytes(32).toString('base64'),
-  );
-  vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY_CURRENT', '1');
+  vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY', randomBytes(32).toString('base64'));
 });
 afterEach(() => vi.unstubAllEnvs());
 

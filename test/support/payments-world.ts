@@ -47,9 +47,7 @@ export const orderBody = (
 
 /** Two organizations on a real migrated database with every payment service wired to a fake Razorpay. */
 export async function createPaymentsWorld() {
-  process.env.CREDENTIALS_ENCRYPTION_KEY_V1 =
-    randomBytes(32).toString('base64');
-  process.env.CREDENTIALS_ENCRYPTION_KEY_CURRENT = '1';
+  process.env.CREDENTIALS_ENCRYPTION_KEY = randomBytes(32).toString('base64');
   const t: TestDb = await createTestDb();
   const w: World = await seedWorld(t);
   const fake = new FakeRazorpay(KEY_ID, KEY_SECRET);

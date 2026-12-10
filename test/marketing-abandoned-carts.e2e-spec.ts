@@ -9,10 +9,7 @@ import { createTestDb, migrationsAvailable } from './support/pglite.js';
 import { seedWorld, type World } from './support/world.js';
 
 const CRON_SECRET = 'cron-secret-for-tests-0123456789abcdef-xyz';
-const KEY_ENV = [
-  'CREDENTIALS_ENCRYPTION_KEY_V1',
-  'CREDENTIALS_ENCRYPTION_KEY_CURRENT',
-] as const;
+const KEY_ENV = ['CREDENTIALS_ENCRYPTION_KEY'] as const;
 
 describe.skipIf(!migrationsAvailable)(
   'abandoned carts over HTTP: checkpoint, abandonment, recovery links, conversion, isolation (migration 0055)',
@@ -102,9 +99,8 @@ describe.skipIf(!migrationsAvailable)(
     };
 
     beforeAll(async () => {
-      process.env.CREDENTIALS_ENCRYPTION_KEY_V1 =
+      process.env.CREDENTIALS_ENCRYPTION_KEY =
         randomBytes(32).toString('base64');
-      process.env.CREDENTIALS_ENCRYPTION_KEY_CURRENT = '1';
       process.env.CRON_SECRET = CRON_SECRET;
       const db = await createTestDb();
       w = await seedWorld(db);

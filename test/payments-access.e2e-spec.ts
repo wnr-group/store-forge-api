@@ -386,9 +386,9 @@ describe.skipIf(!migrationsAvailable)(
           }),
         );
         take('400 org', 'error', await send('put', h.w.alice));
-        vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY_V1', '');
+        vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY', '');
         take('503', 'error', await c.put(URL, BODY()));
-        vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY_V1', KEY_B64);
+        vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY', KEY_B64);
         const throttled = await h.client(h.w.alice, h.w.tenantA, '10.202.0.2');
         let last = { status: 0, body: {} as unknown };
         for (let i = 0; i < 11; i++) last = await throttled.delete(URL);

@@ -72,9 +72,7 @@ export const orderTo = (
  * a scriptable fake. Shiprocket and Delhivery answer for any PIN code except those starting with 9 ("not serviceable").
  */
 export async function createShippingWorld() {
-  process.env.CREDENTIALS_ENCRYPTION_KEY_V1 =
-    randomBytes(32).toString('base64');
-  process.env.CREDENTIALS_ENCRYPTION_KEY_CURRENT = '1';
+  process.env.CREDENTIALS_ENCRYPTION_KEY = randomBytes(32).toString('base64');
   const t: TestDb = await createTestDb();
   const w: World = await seedWorld(t);
 

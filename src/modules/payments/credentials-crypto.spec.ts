@@ -15,8 +15,7 @@ const { decryptSecret } = __testing;
 
 const newKey = () => randomBytes(32).toString('base64');
 const envWith = (key = newKey()) => ({
-  CREDENTIALS_ENCRYPTION_KEY_V1: key,
-  CREDENTIALS_ENCRYPTION_KEY_CURRENT: '1',
+  CREDENTIALS_ENCRYPTION_KEY: key,
 });
 const SYNTH = 'SYNTH-secret-Ab12Cd34Ef56Gh78';
 
@@ -106,20 +105,19 @@ describe('AES-256-GCM credentials encryption', () => {
     expect(() => decryptSecret(enc, tenantId, envWith())).toThrow();
   });
 
-  it('records the active key version and still decrypts old versions after a rotation', () => {
-    const k1 = newKey();
-    const k2 = newKey();
-    const before = encryptSecret(SYNTH, tenantId, envWith(k1));
-    const rotated = {
-      CREDENTIALS_ENCRYPTION_KEY_V1: k1,
-      CREDENTIALS_ENCRYPTION_KEY_V2: k2,
-      CREDENTIALS_ENCRYPTION_KEY_CURRENT: '2',
-    };
-    const after = encryptSecret(SYNTH, tenantId, rotated);
-    expect(before.keyVersion).toBe(1);
-    expect(after.keyVersion).toBe(2);
-    expect(decryptSecret(before, tenantId, rotated)).toBe(SYNTH);
-    expect(decryptSecret(after, tenantId, rotated)).toBe(SYNTH);
+  it('records key version 1 and decrypts with the single configured key', () => {
+    const k = newKey();
+    const enc = encryptSecret(SYNTH, tenantId, envWith(k));
+    expect(enc.keyVersion).toBe(1);
+    expect(decryptSecret(enc, tenantId, envWith(k))).toBe(SYNTH);
+  });
+
+  it('decrypts a row regardless of the key_version it carries, so rows written under the old V1 variable stay readable', () => {
+    const k = newKey();
+    const enc = encryptSecret(SYNTH, tenantId, envWith(k));
+    expect(decryptSecret({ ...enc, keyVersion: 1 }, tenantId, envWith(k))).toBe(
+      SYNTH,
+    );
   });
 
   it('refuses an empty secret and a malformed tenant id', () => {
@@ -160,19 +158,7 @@ describe('AES-256-GCM credentials encryption', () => {
   describe('key failures are fail-closed and leak nothing', () => {
     it.each([
       ['no key configured', {}, 'key_missing'],
-      [
-        'CURRENT missing',
-        { CREDENTIALS_ENCRYPTION_KEY_V1: newKey() },
-        'key_missing',
-      ],
-      [
-        'an invalid key',
-        {
-          CREDENTIALS_ENCRYPTION_KEY_V1: 'abc',
-          CREDENTIALS_ENCRYPTION_KEY_CURRENT: '1',
-        },
-        'key_invalid',
-      ],
+      ['an invalid key', { CREDENTIALS_ENCRYPTION_KEY: 'abc' }, 'key_invalid'],
     ] as const)('%s', (_label, badEnv, category) => {
       try {
         encryptSecret(SYNTH, tenantId, badEnv);
