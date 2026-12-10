@@ -74,9 +74,8 @@ describe.skipIf(!migrationsAvailable)(
     }
 
     beforeAll(async () => {
-      process.env.CREDENTIALS_ENCRYPTION_KEY_V1 =
+      process.env.CREDENTIALS_ENCRYPTION_KEY =
         randomBytes(32).toString('base64');
-      process.env.CREDENTIALS_ENCRYPTION_KEY_CURRENT = '1';
       process.env.CRON_SECRET = CRON_SECRET;
       const db = await createTestDb();
       w = await seedWorld(db);

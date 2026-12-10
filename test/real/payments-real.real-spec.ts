@@ -356,8 +356,7 @@ describe.skipIf(!enabled)(
         },
         tenantId,
         {
-          CREDENTIALS_ENCRYPTION_KEY_V1: need('QA_REAL_KEY_V1'),
-          CREDENTIALS_ENCRYPTION_KEY_CURRENT: '1',
+          CREDENTIALS_ENCRYPTION_KEY: need('QA_REAL_KEY_V1'),
         },
       );
       const winner = pairs.find((p) => p.keyId === row.key_id);

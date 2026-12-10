@@ -9,9 +9,8 @@ import {
   sameHash,
 } from './recovery-token.js';
 
-const env = (n = 1) => ({
-  CREDENTIALS_ENCRYPTION_KEY_V1: randomBytes(32).toString('base64'),
-  CREDENTIALS_ENCRYPTION_KEY_CURRENT: String(n),
+const env = () => ({
+  CREDENTIALS_ENCRYPTION_KEY: randomBytes(32).toString('base64'),
 });
 const T1 = '11111111-1111-4111-8111-111111111111';
 const T2 = '22222222-2222-4222-8222-222222222222';
@@ -55,8 +54,7 @@ describe('recovery tokens', () => {
     expect(() => recoveryTokenFor(T1, C1, {})).toThrow(CredentialsKeyError);
     expect(() =>
       recoveryTokenFor(T1, C1, {
-        CREDENTIALS_ENCRYPTION_KEY_V1: 'not-a-key',
-        CREDENTIALS_ENCRYPTION_KEY_CURRENT: '1',
+        CREDENTIALS_ENCRYPTION_KEY: 'not-a-key',
       }),
     ).toThrow(CredentialsKeyError);
   });

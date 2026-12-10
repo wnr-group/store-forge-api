@@ -82,9 +82,8 @@ describe.skipIf(!migrationsAvailable)(
       );
 
     beforeAll(async () => {
-      process.env.CREDENTIALS_ENCRYPTION_KEY_V1 =
+      process.env.CREDENTIALS_ENCRYPTION_KEY =
         randomBytes(32).toString('base64');
-      process.env.CREDENTIALS_ENCRYPTION_KEY_CURRENT = '1';
       t = await createTestDb();
       w = await seedWorld(t);
       carrier = new FakeCarrier();
