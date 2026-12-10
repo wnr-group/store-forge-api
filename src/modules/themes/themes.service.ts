@@ -23,10 +23,12 @@ import type {
 import { ReleasesRepository } from './releases.repository.js';
 import { ThemesRepository } from './themes.repository.js';
 import {
+  documentInvalid,
   issuesToFieldErrors,
   requireStore,
   themeNotFound,
 } from './themes.shared.js';
+import { preserveBrandSettings } from './validation/preserve-brand-settings.js';
 import { validateTemplateDocument } from './validation/template-document.js';
 
 const toSummary = (
@@ -110,7 +112,8 @@ export class ThemesService {
   /**
    * Gives the store a theme by copying its documents into the store's own drafts. Nothing goes live until the
    * merchant publishes, published versions are never touched, and products, collections, orders and customers are not
-   * read or written at all, so switching themes can never lose business data.
+   * read or written at all, so switching themes can never lose business data. The store's own brand settings
+   * (PRESERVED_BRAND_KEYS) are carried from its theme settings draft into the new one.
    */
   async apply(
     ctx: OrgContext,
@@ -158,12 +161,31 @@ export class ThemesService {
             isPage,
           );
           if (existing) {
-            if (!isDeepStrictEqual(existing.draft, doc)) replaced += 1;
+            let current = existing;
+            let next = doc;
+            if (kind === 'theme_settings') {
+              // Locked and read again, so a save that lands meanwhile cannot be overwritten with older brand settings.
+              current =
+                (await this.repo.lockTemplate(
+                  tx,
+                  ctx.tenantId,
+                  store.id,
+                  existing.id,
+                )) ?? existing;
+              next = preserveBrandSettings(doc, current.draft);
+              // The store's own values are now in the document: an invalid one stops the whole switch.
+              const issues = validateTemplateDocument(next, {
+                kind,
+                tenantId: ctx.tenantId,
+              });
+              if (issues.length) throw documentInvalid(kind, issues);
+            }
+            if (!isDeepStrictEqual(current.draft, next)) replaced += 1;
             await this.repo.updateDraft(tx, {
               tenantId: ctx.tenantId,
               storeId: store.id,
               id: existing.id,
-              draft: doc as Record<string, unknown>,
+              draft: next,
             });
           } else {
             await this.repo.insertTemplate(tx, {
