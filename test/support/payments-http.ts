@@ -24,10 +24,7 @@ import { seedWorld, type World } from './world.js';
 
 export const TABLE = 'public.tenant_razorpay_config';
 
-export const KEY_VARS = [
-  'CREDENTIALS_ENCRYPTION_KEY_V1',
-  'CREDENTIALS_ENCRYPTION_KEY_CURRENT',
-] as const;
+export const KEY_VARS = ['CREDENTIALS_ENCRYPTION_KEY'] as const;
 
 export interface PaymentsHttp {
   t: TestApp;
@@ -159,8 +156,7 @@ export function usePaymentsHttp(): PaymentsHttp {
   });
 
   beforeEach(() => {
-    vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY_V1', KEY_B64);
-    vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY_CURRENT', '1');
+    vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY', KEY_B64);
     logs.clear();
   });
   afterEach(() => {

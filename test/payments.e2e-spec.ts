@@ -368,7 +368,7 @@ describe.skipIf(!migrationsAvailable)(
         const invalid = await h.put(owner(), org(), {
           keyId: 'rzp_test_short',
         });
-        vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY_V1', '');
+        vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY', '');
         const unavailable = await h.put(owner(), org());
         const after = await h.row(org());
         await h.evidence(
@@ -428,14 +428,14 @@ describe.skipIf(!migrationsAvailable)(
           'AC-KEY-01',
           'key missing',
           () => {
-            vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY_V1', '');
+            vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY', '');
           },
         ],
         [
           'AC-KEY-02',
           'key not base64',
           () => {
-            vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY_V1', '%%%not base64%%%');
+            vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY', '%%%not base64%%%');
           },
         ],
         [
@@ -443,16 +443,9 @@ describe.skipIf(!migrationsAvailable)(
           'key not 32 bytes',
           () => {
             vi.stubEnv(
-              'CREDENTIALS_ENCRYPTION_KEY_V1',
+              'CREDENTIALS_ENCRYPTION_KEY',
               Buffer.alloc(16, 7).toString('base64'),
             );
-          },
-        ],
-        [
-          'AC-KEY-04',
-          'CURRENT unknown version',
-          () => {
-            vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY_CURRENT', '9');
           },
         ],
       ];
@@ -485,8 +478,7 @@ describe.skipIf(!migrationsAvailable)(
       );
 
       it('AC-KEY-05: the application serves requests without the key (lazy validation)', async () => {
-        vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY_V1', '');
-        vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY_CURRENT', '');
+        vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY', '');
         const res = await (await ownerClient()).get(URL);
         await h.evidence(
           'AC-KEY-05',
@@ -502,8 +494,7 @@ describe.skipIf(!migrationsAvailable)(
       it('AC-KEY-06 and AC-KEY-07: GET and DELETE work without the key', async () => {
         await h.clear();
         await h.put(owner(), org());
-        vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY_V1', '');
-        vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY_CURRENT', '');
+        vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY', '');
         const c = await ownerClient();
         const got = await c.get(URL);
         const del = await c.delete(URL);
@@ -531,7 +522,7 @@ describe.skipIf(!migrationsAvailable)(
 
       it('AC-KEY-08: a key failure logs only its category, never a key, secret or stack', async () => {
         await h.clear();
-        vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY_V1', '');
+        vi.stubEnv('CREDENTIALS_ENCRYPTION_KEY', '');
         h.logs.clear();
         await h.put(owner(), org());
         const warns = h.logs.entries.filter((e) => e.level === 'warn');
