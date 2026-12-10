@@ -34,6 +34,13 @@ export const LAYOUTS = ['classic', 'spotlight'] as const;
 
 const SAFE_NODE_ID = /^(?!__proto__$)[A-Za-z0-9_-]{1,128}$/;
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+/** The shapes of a product card's picture (the storefront's `CARD_RATIOS`); `theme` keeps the theme's own. */
+/** The numbers of product columns a store may choose for tablets and phones; `theme` keeps the theme's own. */
+const GRID_COLUMN_CHOICES: Record<string, string[]> = {
+  gridColumnsTablet: ['theme', '2', '3', '4'],
+  gridColumnsMobile: ['theme', '1', '2', '3'],
+};
+const CARD_RATIOS = ['theme', 'square', 'portrait', 'tall', 'landscape'];
 
 /** Section types a page may hold, by template kind. */
 const COMMON_SECTIONS = [
@@ -87,7 +94,7 @@ const THEME_PAGE_KEYS = [
 ];
 
 /** Setting keys that hold a link. */
-const URL_KEYS = new Set(['link', 'url', 'linkUrl']);
+const URL_KEYS = new Set(['link', 'url', 'linkUrl', 'logoLink']);
 
 export interface DocumentIssue {
   path: string;
@@ -400,6 +407,24 @@ class Walker {
           this.add(
             `settings.colors.${k}`,
             'Colours must be 6-digit hex values like #1a5aaa.',
+          );
+        else if (
+          group === 'layout' &&
+          k === 'cardImageRatio' &&
+          !CARD_RATIOS.includes(v as string)
+        )
+          this.add(
+            `settings.layout.cardImageRatio`,
+            `Must be one of: ${CARD_RATIOS.join(', ')}.`,
+          );
+        else if (
+          group === 'layout' &&
+          k in GRID_COLUMN_CHOICES &&
+          !GRID_COLUMN_CHOICES[k].includes(v as string)
+        )
+          this.add(
+            `settings.layout.${k}`,
+            `Must be one of: ${GRID_COLUMN_CHOICES[k].join(', ')}.`,
           );
         else this.value(`settings.${group}.${k}`, k, v, 3);
       }

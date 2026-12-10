@@ -17,10 +17,13 @@ const ENV = vi.hoisted(() => {
 import { as, createTestApp, type TestApp } from './support/app.js';
 import { FakeRazorpay } from './support/fake-razorpay.js';
 import {
+  asUser,
   createTestDb,
   createUser,
   migrationsAvailable,
 } from './support/pglite.js';
+import { rowsOf } from '../src/database/database.service.js';
+import { sql } from 'drizzle-orm';
 import { seedWorld, type World } from './support/world.js';
 
 type Client = Awaited<ReturnType<typeof as>>;
@@ -103,11 +106,76 @@ describe.skipIf(!migrationsAvailable)('self-service sign-up (e2e)', () => {
     },
   });
 
+  /**
+   * A purchase that was started as a one-time Razorpay ORDER, the way every purchase was before automatic renewal (migration 0093). New
+   * purchases authorize a subscription instead (test/recurring-subscriptions.e2e-spec.ts), but an order that is already in flight must still
+   * be payable, verifiable and settled by the webhook, and these tests cover exactly that. Errors are ignored here on purpose: a test that
+   * expects the endpoint to refuse (unknown plan, platform staff) must see the endpoint's own answer.
+   */
+  const startLegacyOrder = async (
+    userId: string,
+    body: { planCode?: string; billingInterval?: string } | undefined,
+  ) => {
+    try {
+      const prepared = await asUser(
+        t.db,
+        userId,
+        async (tx) =>
+          rowsOf<{
+            r: {
+              signupId: string;
+              status: string;
+              totalMinor: number | string;
+              currency: string;
+              existingOrderId: string | null;
+            };
+          }>(
+            await tx.execute(
+              sql`select public.signup_prepare(${body?.planCode ?? ''}, ${body?.billingInterval ?? ''}) as r`,
+            ),
+          )[0].r,
+      );
+      if (prepared.status !== 'created' || prepared.existingOrderId) return;
+      const id = `order_LEGACY${String(++n).padStart(8, '0')}`;
+      fake.orders.set(id, {
+        id,
+        amount: Number(prepared.totalMinor),
+        currency: prepared.currency,
+        status: 'created',
+        receipt: `SU-${prepared.signupId.slice(0, 12)}`,
+      });
+      await asUser(t.db, userId, async (tx) => {
+        await tx.execute(
+          sql`select public.signup_attach_order(${prepared.signupId}::uuid, ${id}, ${Number(prepared.totalMinor)}::bigint, ${prepared.currency})`,
+        );
+      });
+    } catch {
+      /* the endpoint answers for itself */
+    }
+  };
+  /** A client whose `/signup/checkout` finds a one-time order already started (see startLegacyOrder). */
+  const withLegacyOrders = (
+    id: string,
+    client: Awaited<ReturnType<typeof as>>,
+  ) => ({
+    ...client,
+    post: (url: string, body?: object) => {
+      const test = client.post(url, body);
+      if (url !== '/signup/checkout') return test;
+      const end = test.end.bind(test);
+      test.end = ((cb?: never) => {
+        void startLegacyOrder(id, body).then(() => end(cb));
+        return test;
+      }) as typeof test.end;
+      return test;
+    },
+  });
+
   /** A registered person with no organization, like a customer who has just created an account. */
   let seq = 0;
   const newCustomer = async (name = 'New Customer') => {
     const id = await createUser(t.db, `customer${++seq}@example.test`, name);
-    return { id, client: await as(t, id) };
+    return { id, client: withLegacyOrders(id, await as(t, id)) };
   };
   const count = async (query: string, params: unknown[] = []) =>
     t.db.asOwner(async (pg) =>

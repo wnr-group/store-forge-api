@@ -14,23 +14,53 @@ pay a **tenant** through the tenant's own Razorpay account.
 | Refunds (full or partial), idempotent, with recovery after a lost response | Built |
 | Offline payments (bank transfer, cheque) recorded by a Billing Admin | Built |
 | Renewal invoices, overdue tracking, past due and expiry | Built (scheduler and manual run) |
-| **Automatic recurring charges (Razorpay Subscriptions)** | **Not built, not operational** |
+| **Automatic recurring charges (Razorpay Subscriptions)** | **Built (migration 0093). Verified with simulated Razorpay events; still needs a pass in Razorpay Test Mode** |
 
-### Recurring charges are not configured
+## Automatic renewal (Razorpay Subscriptions)
 
-One-time Razorpay payments work. Razorpay **Subscriptions** (a mandate the customer authorises once, then Razorpay charges every
-period) were not found anywhere in the codebase, and the Razorpay client has no subscription calls. Nothing here pretends otherwise: each
-period the tenant Owner is **invoiced** and pays that invoice.
+The customer authorizes recurring payments once in Razorpay Checkout; Razorpay then charges every period. Manual invoice renewal stays as
+the fallback and for every organization that has not opted in. **Nobody is moved to automatic renewal without clicking it.**
 
-To add automatic recurring billing later you would need, in this order:
+**Tables** (migration `0093`): `billing_razorpay_plans` (one Razorpay plan per StoreForge plan, interval and GST-inclusive amount: a Razorpay
+plan cannot be edited, so a price or tax change creates a new one and old subscriptions keep theirs), `billing_subscriptions` (one row per
+subscription; it exists before the tenant does, so sign-up can use it) and `billing_subscription_charges` (every captured charge, once, by
+Razorpay payment id). Existing invoices, payments and subscriptions are untouched; `billing_payments` gains `razorpay_subscription_id`.
 
-1. A Razorpay Plan per StoreForge plan and interval (created through the API or dashboard), and the plan id stored on `plans`.
-2. `createSubscription` / `cancelSubscription` calls in the Razorpay client, and an authorisation step in the dashboard (Checkout in
-   subscription mode).
-3. `subscription.authenticated`, `.charged`, `.halted`, `.cancelled` webhook handling. `subscription.charged` would call the same
-   settlement function as a captured payment (`billing_settle_invoice`), so invoices, numbers, refunds and the subscription extension
-   stay as they are.
-4. A column for the Razorpay subscription id on `tenant_subscriptions` (reserved in the design, not created yet).
+**Money rules, all in SQL** (`billing_subscription_*`, same style as the rest of billing):
+
+- **Price.** Razorpay charges one fixed amount, so the amount is the plan price **plus GST at today's rate**. The rate is saved on the
+  subscription; every invoice it produces splits the amount into subtotal and tax with that saved rate, whatever the rate becomes later.
+- **Authorization grants nothing.** Creating a subscription and the customer's authorization never extend a period. Only a verified
+  `subscription.charged` does: the webhook asks Razorpay for the payment itself, checks it is captured and equals the subscription amount,
+  then `billing_subscription_book_charge` creates one paid invoice and payment and extends the period, once.
+- **Idempotent and order-safe.** A charge is recorded once by its Razorpay payment id, whatever event id or order it arrives in. The status
+  follows the newest event only (an older one never moves it back) and a finished subscription never restarts.
+- **No double charge when switching.** An organization that already paid until a date gets `start_at` = the end of that period, so the first
+  automatic charge is exactly when the manual renewal would have been due. An open manual invoice for a period an automatic charge covers is
+  voided; a second payment for an already-paid period is flagged `refund_required`.
+- **Failure.** `pending` (Razorpay retries on T+1, T+2, T+3) puts the plan `past_due`; the plan stays usable. `halted` issues a manual
+  invoice so the usual due date and grace period run. If the customer fixes the card at Razorpay, the next charge settles it.
+- **Cancel.** Razorpay is cancelled first (at the end of the cycle when it is running), then `cancel_at_period_end` is set. The renewal job
+  now ends access (`expired`, which can be bought again) when the paid period ends. This end step applies only to organizations that cancelled
+  through this flow, so older rows behave as before.
+- **Cycles.** `total_count` is 120 monthly and 10 yearly. When 6 monthly (or 1 yearly) payments are left the dashboard offers to authorize
+  again; the new subscription is scheduled after the last cycle of the old one so nothing is charged twice.
+- **Safety net.** `/internal/jobs/billing` also re-checks subscriptions whose last news is old (a missed webhook) and records Razorpay's answer.
+  This corrects status; it does not invent a missed charge (see limitations).
+
+**API** (Owner only, `billing:manage`): `GET /billing/subscription`, `POST /billing/subscription` (`{planCode, interval}`),
+`POST /billing/subscription/verify`, `POST /billing/subscription/cancel`; sign-up: `POST /signup/checkout` now returns `subscription`, plus
+`POST /signup/verify-subscription`. The browser only ever receives the subscription id and the public key id.
+
+### Limitations
+
+- A charge whose webhook is never delivered is not recorded by the safety net (it only syncs status). Razorpay retries webhooks for 24 hours;
+  after that, resend the event from Razorpay's dashboard (**Webhooks > the event > Resend**). Recording is idempotent.
+- Test Mode cannot move time: real renewals and the four-failure halt can only be triggered by hand with "Charge this now" in the Razorpay
+  dashboard, and test card tokens last 3 days. Until that is done, renewal behaviour is verified only against simulated events.
+- A subscription whose `start_at` is months away (a reauthorization 6 months ahead) depends on the customer's mandate staying valid that long.
+- Plan changes while a subscription is live (upgrade or downgrade with proration) are not modelled: switching plan means a new authorization.
+- Repeat free trials per person are not limited.
 
 ## Money flow
 

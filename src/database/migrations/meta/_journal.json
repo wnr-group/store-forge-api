@@ -638,6 +638,13 @@
       "when": 1794400014400,
       "tag": "0092_public_product_category_slug",
       "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1794400014500,
+      "tag": "0093_recurring_subscriptions",
+      "breakpoints": true
     }
   ]
 }
