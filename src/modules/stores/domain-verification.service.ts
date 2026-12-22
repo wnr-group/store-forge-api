@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Resolver } from 'node:dns/promises';
+import type { LookupFunction } from 'node:net';
 import { request } from 'node:https';
 import type { AppConfig } from '../../config/configuration.js';
 import {
@@ -16,6 +17,26 @@ export type RoutingResult = 'pending' | 'dns_detected' | 'active';
 
 /** Path the frontend serves on every host; the routing probe asks for it over HTTPS. */
 export const PROBE_PATH = '/.well-known/storeforge-domain';
+
+/**
+ * A `lookup` that always answers with the given IPv4 address, so the connection is pinned to it. Node calls `lookup` with
+ * `{ all: true }` (autoSelectFamily, the default since Node 20) and then expects an array of `{ address, family }`; without
+ * `all` it expects `(address, family)`. Answering in the wrong shape fails the request with ERR_INVALID_IP_ADDRESS.
+ */
+export function pinnedLookup(ip: string): LookupFunction {
+  return (_host, options, callback) => {
+    if (options.all)
+      (callback as unknown as LookupAllCallback)(null, [
+        { address: ip, family: 4 },
+      ]);
+    else callback(null, ip, 4);
+  };
+}
+
+type LookupAllCallback = (
+  err: NodeJS.ErrnoException | null,
+  addresses: { address: string; family: number }[],
+) => void;
 
 const DNS_TIMEOUT_MS = 3000;
 const PROBE_TIMEOUT_MS = 5000;
@@ -109,8 +130,7 @@ export class DomainVerificationService {
             'user-agent': 'StoreForge-DomainCheck',
           },
           timeout: PROBE_TIMEOUT_MS,
-          lookup: (_host, _opts, cb) =>
-            (cb as (e: null, a: string, f: number) => void)(null, ip, 4),
+          lookup: pinnedLookup(ip),
         },
         (res) => {
           let body = '';
